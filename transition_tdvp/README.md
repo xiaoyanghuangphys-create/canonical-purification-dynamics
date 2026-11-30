@@ -1,5 +1,7 @@
 # Does canonical-purification TDVP fail near a transition?
 
+The [physical-site TDVP study from the vacuum](vacuum_spatial_tdvp/REPORT.md) evolves the fermion pump and the S120 spin chain from time zero, treats the initial rank opening separately, and measures signed-root error through the transient and at long times on chains up to 32 sites.
+
 The [long-time fermion pump and S120 study](coherent_long_time/REPORT.md) tests spatial canonical roots at fixed physical time and on the pump diffusion scale, with explicit error bounds and measured limits on the early-time spin evolution.
 
 [Matched S-PCG and projected-Galerkin transition study, finite-size tests and tensor-network results](spcg_galerkin_scaling/REPORT.md)
