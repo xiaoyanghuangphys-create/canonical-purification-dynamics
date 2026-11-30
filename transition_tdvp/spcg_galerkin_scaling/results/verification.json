@@ -1,9 +1,9 @@
 {
-  "indexed": 1148,
+  "indexed": 1151,
   "tiers": {
     "general_dense_validation": 231,
     "ring_explicit_populations": 787,
-    "tensor_network": 49,
+    "tensor_network": 52,
     "ring_independent_reference": 64,
     "observer_or_aggregate": 17
   },
@@ -13,5 +13,5 @@
     "censored": 54
   },
   "verified_figures": 15,
-  "relative_links": 122
+  "relative_links": 124
 }

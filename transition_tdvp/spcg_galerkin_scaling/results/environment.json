@@ -6,6 +6,6 @@
   "system": "Darwin",
   "system_release": "25.5.0",
   "threads_per_process": 1,
-  "implementation_revision": "39b8b805da5e31164d48c6e1a5bf0caae631a8d0",
+  "implementation_revision": "234fdd2bac076ed370fc7293cfb89d40a1510c73",
   "base_revision": "48b9ca200883e5cb284f910e9c44ef4bbfbbdd54"
 }
