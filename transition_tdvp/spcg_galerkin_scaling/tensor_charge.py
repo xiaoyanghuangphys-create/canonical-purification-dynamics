@@ -127,7 +127,7 @@ def charge_round(value,cap,normalize=False):
     return out
 
 
-def opnorm_upper(value):
+def opnorm_upper(value,hermitian_row=False):
     """Bound spectral norm by sqrt(max column sum * max row sum) and Frobenius norm."""
     compact=tn.compress(value,value.bond_dimension(),tolerance=0)[0]
     rows=np.ones(1)
@@ -136,7 +136,8 @@ def opnorm_upper(value):
         entries=abs(c).reshape(c.shape[0],2,2,c.shape[-1])
         rows=(entries.sum(axis=2)@rows).max(axis=1)
         cols=(entries.sum(axis=1)@cols).max(axis=1)
-    return min(float(np.sqrt(rows[0])*np.sqrt(cols[0])),tn.norm(value))
+    induced=rows[0] if hermitian_row else np.sqrt(rows[0])*np.sqrt(cols[0])
+    return min(float(induced),tn.norm(value))
 
 
 def on_support_lower(root,unit):
@@ -145,7 +146,7 @@ def on_support_lower(root,unit):
     count=2.**(root.n-1)
     c=float(mpo.trace(root).real/count)
     d=tn.add(root,unit,beta=-c)
-    return float(c-opnorm_upper(d))
+    return float(c-opnorm_upper(d,hermitian_row=True))
 
 
 def diagonal_bounds(root):

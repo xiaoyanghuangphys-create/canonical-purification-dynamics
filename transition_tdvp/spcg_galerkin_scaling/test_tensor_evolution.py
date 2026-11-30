@@ -114,3 +114,13 @@ def test_coherent_seeded_smooth_exports_and_observer(name,monkeypatch):
         assert set(methods)=={"pcg"}
         err=np.linalg.norm(matrix(st.x)-psd_root(matrix(spin_density_mpo(3,st.t))))
     assert err<1e-6
+
+
+def test_finite_polynomial_witness_restart_from_blind_seed_preserves_root():
+    from .tensor_evolution import witness
+    pair,support=uniform_pair(4)
+    zero=tn.scale(pair.h,0.)
+    cfg=Options("S-PCG",chi=4,chi_h=4,work=8,local_tol=1e-6)
+    x,h,record=witness(pair.x,zero,support,cfg)
+    assert x is pair.x and record["restart"] and not record["repair"]
+    assert record["w"]<1e-7 and tn.distance(h,zero)>1e-3

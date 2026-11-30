@@ -73,6 +73,8 @@ class SmoothSupport:
         C=self.C
         normC=self.whitening_norm
         best=-np.inf
+        # C†XC differs from C†PXP C by at most ||C||² ||X-PXP||_F.
+        support_error=self.leak(x) if self.kind=="dark" else 0.
         for i in range(4 if self.refresh_seed and self.kind=="full" else 1):
             a=mpo.multiply(mpo.adjoint(C),x)
             a,e1=tn.compress(a,a.bond_dimension())
@@ -80,7 +82,7 @@ class SmoothSupport:
             whitened,e2=tn.compress(whitened,whitened.bond_dimension())
             deviation=(opnorm_upper(tn.add(whitened,self.P,beta=-1.))
                        +normC*e1["discarded_bound"]+e2["discarded_bound"])
-            best=max(best,float((1-deviation)/normC**2))
+            best=max(best,float((1-deviation)/normC**2-support_error))
             if best>0 or i==3 or not self.refresh_seed:
                 break
             # Numerical Newton correction to this certificate only. Verify the
@@ -93,7 +95,7 @@ class SmoothSupport:
 
     def leak(self,x):
         if self.kind=="full":return 0.
-        return tn.distance(x,self.restrict(x))
+        return tn.distance(x,mpo.multiply(mpo.multiply(self.P,x),self.P))
 
 
 def uniform_pair(n):
@@ -148,7 +150,7 @@ def _ambient(x,rhs,cfg,lower,rtol,budget,support):
 def force(model,x,support,cfg,width):
     rhs=thin(model.mpo_rhs(times(x,x)))
     low=support.lower(x)
-    data=dict(lower=low,root_support=support.leak(x),root_skew=tn.distance(x,mpo.adjoint(x)),solves=[])
+    data=dict(lower=low,root_support=support.leak(x),root_skew=tn.distance(x,mpo.adjoint(x)),source_support_defect=support.leak(rhs),solves=[])
     if data["root_skew"]>1e-10:
         return None,dict(data,status="nonhermitian_stored_root")
     if data["root_support"]>1e-10:

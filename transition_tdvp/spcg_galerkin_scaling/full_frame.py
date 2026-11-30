@@ -17,10 +17,12 @@ def solve_if_complete(stage,rhs,rtol,budget,cutoff):
     form). The Sylvester action is diagonal there. The product congruence is
     restricted to the same resolved pairs as the Euclidean pseudoinverse.
     """
+    if stage.n>8:return None
     started=perf_counter()
     a=matrix(stage)
     rhs=np.asarray(rhs)
-    if (a.shape!=rhs.shape or np.linalg.norm(rhs-rhs.conj().T)>1e-10*max(np.linalg.norm(rhs),1e-300)
+    if (a.shape!=rhs.shape or not np.isfinite(rhs).all() or not np.isfinite(a).all()
+        or np.linalg.norm(rhs-rhs.conj().T)>1e-10*max(np.linalg.norm(rhs),1e-300)
         or np.linalg.norm(a-a.conj().T)>1e-10*max(np.linalg.norm(a),1e-300)):
         raise ValueError("matching Hermitian source and coefficient required")
     if not (0<rtol<1 and 0<cutoff<1 and budget>=1):raise ValueError("invalid solve tolerance or budget")

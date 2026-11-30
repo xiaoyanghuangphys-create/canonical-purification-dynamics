@@ -29,6 +29,7 @@ def summarize():
         exacts=[e["metrics"]["cp_exact_populations"] for e in samples if "cp_exact_populations" in e["metrics"]]
         native=sorted(set(s["linear_method"] for s in solves))
         accepted=[e for e in events if e["kind"]=="accepted"]
+        committed=[p for e in accepted for p in (e["paths"][1:] if len(e["paths"])==3 else e["paths"])]
         legacy=meta.get("legacy_guard","_rtol" not in path.name)
         postmask=meta["model"]=="fermion" and meta["arm"]=="S-II-P" and "_occupied" not in path.name
         grid=meta["time_grid"]
@@ -61,6 +62,8 @@ def summarize():
                          peak_force_bond=max((s.get("peak_measured_bond",0) for s in solves),default=0),
                          peak_root_bond=max(e["x_bond"] for e in events),peak_witness_bond=max(e["h_bond"] for e in events),
                          repair_attempt_count=sum(f["repair"] for f in fits),restart_attempt_count=sum(f["restart"] for f in fits),
+                         repairs_on_committed_paths=sum(p["witness"]["repair"] for p in committed),
+                         restarts_on_committed_paths=sum(p["witness"]["restart"] for p in committed),
                          max_accepted_w=max((e["paths"][-1]["witness"]["w"] for e in accepted),default=None),
                          max_root_support=max((s["root_support"] for s in stages),default=None),
                          numerical_s=meta["numerical_seconds"],scoring_s=meta["scoring_seconds"]))
@@ -68,6 +71,15 @@ def summarize():
         with (folder/(name+".csv")).open("w") as file:
             writer=csv.DictWriter(file,fieldnames=list(out[0]))
             writer.writeheader();writer.writerows(out)
+    oracle=[s for s in scores if s["cp_exact_populations"] is not None]
+    excess=max([0.]+[max(s["cp_lower"]-s["cp_exact_populations"],s["cp_exact_populations"]-s["cp_upper"]) for s in oracle])
+    validation=dict(cases=len(rows),completed=sum(r["completed"] for r in rows),
+                    censored=sum(not r["completed"] for r in rows),accepted_or_initial_observations=len(scores),
+                    independent_population_comparisons=len(oracle),maximum_oracle_interval_excess=excess,
+                    intervals_consistent_at_1e_12=excess<=1e-12)
+    (folder/"tensor_validation.json").write_text(json.dumps(validation,indent=2)+"\n")
+    if excess>1e-12:
+        raise ArithmeticError("the interval validation failed against an independent population score")
     return rows
 
 

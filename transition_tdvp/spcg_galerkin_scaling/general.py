@@ -91,9 +91,10 @@ def cases(group):
                 for u,v,w in ((2e-6,1e-7,.001),(1e-6,1e-7,.001),(1e-6,1e-9,.001),(1e-6,1e-7,.0005))
                 for m in ("s120","fermion") for a in PRIMARY]
     if group=="full_validation":
-        return [Case(m,n,c,"S-II-P-full",stop=t,mesh="adaptive")
+        return [Case(m,n,c,arm,stop=t,mesh="adaptive")
                 for n,c,t in ((5,16,.04),(6,16,.004),(6,64,.004))
-                for m in ("fermion","s120")]
+                for m in ("fermion","s120") for arm in ("S-II-P-full","S-PCG")]+[
+                Case("fermion",5,16,"E-A",stop=.04,mesh="adaptive")]
     if group=="extra":
         return [Case(m,n,c,a,stop=t,mesh="adaptive",tol=tol) for n,c,t,tol in (
             (5,4,.16,1e-4),(5,16,.04,1e-4),(6,4,.04,1e-4)) for m in ("s120","fermion") for a in PRIMARY]
