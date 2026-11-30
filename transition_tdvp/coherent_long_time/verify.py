@@ -1,6 +1,7 @@
 """Cross-check the published root archives and benchmark tables without rerunning sweeps."""
 
 import csv
+import gzip
 import hashlib
 import json
 from decimal import Decimal
@@ -114,6 +115,69 @@ def verify_windows():
     return {"windows": len(table), "replayed_grid_crossings": len(selected)}
 
 
+def verify_galerkin_continuations():
+    cases = []
+    for path in sorted((RESULTS / "bridge").glob("*.json.gz")):
+        with gzip.open(path, "rt") as stream:
+            trial = json.load(stream)
+        rows = trial["rows"]
+        stored = [row for row in rows if row["kind"] in ("opening", "accepted")]
+        if not stored:
+            check(rows[-1]["kind"] == "failed", path.name)
+            continue
+        case = trial["case"]
+        by_time = {row["t"]: row for row in stored}
+        for old, new in zip(stored, stored[1:]):
+            check(
+                new["t"] > old["t"] and np.isclose(new["t"] - old["t"], new["h"]),
+                path.name,
+            )
+        for row in stored:
+            check(row["lower"] > 0 and row["cp_bound"] >= 0, path.name)
+        for score in trial["scores"]:
+            record = by_time[score["t"]]
+            if "cp" in score:
+                check(score["cp"] <= record["cp_bound"] + 1e-9, path.name)
+            if "s125_scaled_density" in score:
+                check(
+                    score["s125_scaled_density"]
+                    <= record.get(
+                        "scaled_density_accum", record.get("seed_scaled_density")
+                    )
+                    + 1e-9,
+                    path.name,
+                )
+        if rows[-1]["kind"] == "completed":
+            check(stored[-1]["t"] == case["stop"], path.name)
+        cases.append(
+            dict(
+                file=path.name,
+                status=rows[-1]["kind"],
+                steps=len(stored) - 1,
+                last_time=stored[-1]["t"],
+                peak_upper=max(row["cp_bound"] for row in stored),
+            )
+        )
+    check(
+        any(case["status"] == "completed" and case["steps"] >= 40 for case in cases),
+        "bridge trajectories",
+    )
+    folder = RESULTS / "bridge"
+    receipts = sorted(folder.glob("*.receipt.json"))
+    for receipt_path in receipts:
+        receipt = json.loads(receipt_path.read_text())
+        check(digest(folder / receipt["file"]) == receipt["sha256"], receipt["file"])
+        check(
+            digest(folder / receipt["journal"]) == receipt["journal_sha256"],
+            receipt["journal"],
+        )
+        with np.load(folder / receipt["file"], allow_pickle=False) as root:
+            n = int(root["n"])
+            check("opening_0" in root and f"terminal_{n - 1}" in root, receipt["file"])
+    check(len(receipts) >= 2, "missing replays for the spatial Galerkin roots")
+    return {"cases": cases, "verified_root_archives": len(receipts)}
+
+
 def main():
     pump = RESULTS / "pump"
     pump_audit = json.loads((pump / "verification.json").read_text())
@@ -134,6 +198,7 @@ def main():
         "pump_replayed_steps": pump_audit["modal_steps"],
         "pump_outward_steps": pump_audit["modal_steps_outward_checked"],
         "tdvp": tdvp["counts"],
+        "polynomial_opening_tdvp": verify_galerkin_continuations(),
         "spin": spin,
     }
     print(json.dumps(evidence, indent=2))

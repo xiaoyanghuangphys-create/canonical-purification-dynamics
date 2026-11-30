@@ -21,6 +21,46 @@
     "saved_terminal_roots": 20,
     "damped_root_comparisons": 5
   },
+  "polynomial_opening_tdvp": {
+    "cases": [
+      {
+        "file": "n128_start2_stop32_chi3_h0.75_block.json.gz",
+        "status": "completed",
+        "steps": 42,
+        "last_time": 32.0,
+        "peak_upper": 6.526405024842358e-06
+      },
+      {
+        "file": "n128_start2_stop32_chi4_h0.75.json.gz",
+        "status": "completed",
+        "steps": 42,
+        "last_time": 32.0,
+        "peak_upper": 2.1296915328554506e-05
+      },
+      {
+        "file": "n64_start1.5_stop32_chi3_h0.5_block.json.gz",
+        "status": "completed",
+        "steps": 61,
+        "last_time": 32.0,
+        "peak_upper": 0.0008652579535418036
+      },
+      {
+        "file": "n64_start1.5_stop32_chi4_h0.25_block_nodes2.json.gz",
+        "status": "completed",
+        "steps": 122,
+        "last_time": 32.0,
+        "peak_upper": 0.0001451294219564209
+      },
+      {
+        "file": "n64_start1.5_stop32_chi4_h0.5.json.gz",
+        "status": "failed",
+        "steps": 0,
+        "last_time": 1.5,
+        "peak_upper": 0.0006105948137766465
+      }
+    ],
+    "verified_root_archives": 3
+  },
   "spin": {
     "runs": 359,
     "small_scored": 141,

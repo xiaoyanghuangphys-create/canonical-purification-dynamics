@@ -233,14 +233,24 @@ def open_root(n, t, chi, work, degree=12, polynomial="binomial", pauli=True):
     return x, dict(lower=lo, seed_scaled_density=defect, degree=degree)
 
 
-def velocity(x, width, work, rtol, exact_source=True, stable=True, pauli=True):
+def velocity(
+    x,
+    width,
+    work,
+    rtol,
+    exact_source=True,
+    stable=True,
+    pauli=True,
+    *,
+    certified_lower=None,
+):
     """Solve the scaled two-site Galerkin Sylvester equation by identity CG.
 
     The identity scale centers K near one and sets an N-independent absolute
     tolerance. No tangent array with global physical indices is constructed.
     """
     scale = scaled_length(x.n)
-    lo = sign(x, work, pauli=pauli)
+    lo = sign(x, work, pauli=pauli) if certified_lower is None else certified_lower
     if not lo > 0:
         raise ArithmeticError("stored_sign_unresolved")
     # Form the untruncated source for its exact projection onto the frame.
@@ -301,7 +311,7 @@ class Run:
     pauli: bool = True
 
 
-def drive(c, record, root_yield=None):
+def drive(c, record, root_yield=None, *, opening_fn=None, step_sign=None):
     """Fixed midpoint with substep rejection and a physical endpoint ledger."""
     from time import perf_counter
 
@@ -317,9 +327,14 @@ def drive(c, record, root_yield=None):
         raise ValueError("invalid continuation configuration")
     begin = perf_counter()
     scale = scaled_length(c.n)
-    x, opening = open_root(c.n, c.start, c.chi, c.work, c.degree, c.polynomial, c.pauli)
+    if opening_fn is None:
+        opening_fn = open_root
+    x, opening = opening_fn(
+        c.n, c.start, c.chi, c.work, c.degree, c.polynomial, c.pauli
+    )
     t = c.start
     trace = opening["seed_scaled_density"]
+    incoming_lower = opening["lower"]
 
     def certificate(lo, time, ledger):
         gap = true_scaled_gap(c.n, time) + max(0.0, lo)
@@ -363,7 +378,14 @@ def drive(c, record, root_yield=None):
             attempts += 1
             try:
                 k, a = velocity(
-                    x, width * 0.5, c.work, c.rtol, c.exact_source, c.stable, c.pauli
+                    x,
+                    width * 0.5,
+                    c.work,
+                    c.rtol,
+                    c.exact_source,
+                    c.stable,
+                    c.pauli,
+                    certified_lower=incoming_lower if step_sign is not None else None,
                 )
                 if c.integrator == "lawson":
                     correction = tn.add(k, generator(x), beta=-1.0)
@@ -371,8 +393,20 @@ def drive(c, record, root_yield=None):
                 else:
                     half = tn.add(x, k, beta=0.5 * width)
                 mid = hermitian_round(half, c.chi, normalize=True)
+                mid_lower = (
+                    step_sign(mid, x, width * 0.5, incoming_lower, c)
+                    if step_sign is not None
+                    else None
+                )
                 k, b = velocity(
-                    mid, width, c.work, c.rtol, c.exact_source, c.stable, c.pauli
+                    mid,
+                    width,
+                    c.work,
+                    c.rtol,
+                    c.exact_source,
+                    c.stable,
+                    c.pauli,
+                    certified_lower=mid_lower,
                 )
                 if c.integrator == "lawson":
                     correction = channel(
@@ -382,7 +416,11 @@ def drive(c, record, root_yield=None):
                 else:
                     endpoint = tn.add(x, k, beta=width)
                 trial = hermitian_round(endpoint, c.chi, normalize=True)
-                lo = sign(trial, c.work, pauli=c.pauli)
+                lo = (
+                    sign(trial, c.work, pauli=c.pauli)
+                    if step_sign is None
+                    else step_sign(trial, x, width, incoming_lower, c)
+                )
                 if lo <= 0:
                     raise ArithmeticError("endpoint_sign_unresolved")
             except (ArithmeticError, ValueError, np.linalg.LinAlgError) as err:
@@ -400,6 +438,7 @@ def drive(c, record, root_yield=None):
             )
             trace += inc
             x = trial
+            incoming_lower = lo
             t = min(t + width, target)
             record(
                 dict(
