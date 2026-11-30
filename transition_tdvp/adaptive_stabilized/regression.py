@@ -1,7 +1,8 @@
 """Execute the repository's test collections in separate Python processes.
 
 Standalone historical experiments include different modules with identical names.
-Isolation gives each suite its own imports and also works in a git archive.
+Isolation gives each suite its own imports. Three legacy tests also query the
+current Git commit and therefore need a checkout with its Git metadata.
 """
 from concurrent.futures import ThreadPoolExecutor
 from tempfile import TemporaryDirectory

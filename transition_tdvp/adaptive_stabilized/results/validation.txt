@@ -41,3 +41,5 @@ transition_tdvp
 
 
 245 pytest tests passed, plus four executable historical benchmarks. The 112-test targeted count overlaps this total. A single importlib-mode pytest invocation cannot collect the standalone scripts because their imports refer to different directories using identical module names. The reproducible command above runs each suite or driver in its own process and directs benchmark output to scratch space.
+
+Release verification from a clean Git clone: all 245 repository tests and all four executable benchmark checks passed. In a metadata-free git archive, three historical Galerkin tests that call git rev-parse HEAD failed. The same tests passed in the clean clone. From the clean archive, independent re-execution of the fixed SWSSB odd-support case, the adaptive S120 and fermion primary cases, and the censored restricted-dark case reproduced all accepted times, CP errors, density errors and witness distances to absolute tolerance 1e-11 (relative 2e-9). All 113 relative report and data links resolved.

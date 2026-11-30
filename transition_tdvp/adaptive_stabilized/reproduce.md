@@ -1,6 +1,6 @@
 # Reproduce the adaptive study
 
-Start at the repository root on `research/adaptive-stabilized-cp-tdvp`. The preceding study ends at `5d18f320f8d5c271a0bc647dbb48a449327ea4d9`. The signed low-bond dynamics on unrestricted nearly degenerate roots are sensitive to gauge, library and solver precision. The tables compare deposited data at their stated settings. macOS arm64 runs used Python 3.9.6, NumPy 2.0.2 (Accelerate), SciPy 1.13.1, Matplotlib 3.9.4 and pytest 8.4.2. Time records are per process and include instrumentation where indicated.
+Use a Git checkout for the entire repository regression suite, since several historical tests record the revision. Start at the repository root on `research/adaptive-stabilized-cp-tdvp`. The preceding study ends at `5d18f320f8d5c271a0bc647dbb48a449327ea4d9`. The signed low-bond dynamics on unrestricted nearly degenerate roots are sensitive to gauge, library and solver precision. The tables compare deposited data at their stated settings. macOS arm64 runs used Python 3.9.6, NumPy 2.0.2 (Accelerate), SciPy 1.13.1, Matplotlib 3.9.4 and pytest 8.4.2. Time records are per process and include instrumentation where indicated.
 
 ~~~sh
 export VECLIB_MAXIMUM_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
