@@ -12,8 +12,9 @@ def plot():
     with (root/"results"/"tensor_summary.csv").open() as f:rows=list(csv.DictReader(f))
     with (root/"results"/"tensor_observations.csv").open() as f:obs=list(csv.DictReader(f))
     styles={"S-PCG":("#145a8d","o"),"S-II-P":("#b55222","s")}
-    fig,axes=plt.subplots(1,3,figsize=(10.9,3.55),layout="constrained")
-    ax,rate,spin=axes
+    fig,panels=plt.subplots(2,2,figsize=(9.2,6.7),layout="constrained")
+    axes=panels.ravel()
+    ax,trajectory,rate,spin=axes
     for arm,(color,m) in styles.items():
         matches=[r for r in rows if r["model"]=="swssb" and r["arm"]==arm and r["chi"]=="2"
                  and r["adaptive"]=="True" and r["completed"]=="True" and r["target"]=="0.01"
@@ -26,8 +27,18 @@ def plot():
             ax.plot([n+offset]*2,[lo,hi],"_",color=color)
             if r["end_population"]:
                 ax.scatter(n+offset,float(r["end_population"]),s=22,marker=m,color=color,zorder=3)
+        longrun=next(r for r in rows if r["model"]=="swssb" and r["n"]=="32" and r["arm"]==arm
+                     and r["target"]=="0.1" and r["adaptive"]=="True" and r["completed"]=="True")
+        points=[o for o in obs if o["case"]==longrun["case"] and float(o["time"])>0]
+        offset=-.0009 if arm=="S-PCG" else .0009
+        t=np.array([float(o["time"]) for o in points])+offset
+        lo=np.array([float(o["cp_lower"]) for o in points])
+        hi=np.array([float(o["cp_upper"]) for o in points])
+        trajectory.vlines(t,lo,hi,color=color,linewidth=2)
+        trajectory.plot(t,hi,"_",color=color)
+        trajectory.plot(t,lo,"_",color=color)
         rates=sorted([r for r in rows if r["model"]=="swssb" and r["arm"]==arm and r["adaptive"]=="False"
-                      and r["target"]=="0.01" and r["n"]=="16"],key=lambda r:float(r["alpha"]))
+                      and r["target"]=="0.01" and r["n"]=="16" and r["chi"]=="2"],key=lambda r:float(r["alpha"]))
         rate.plot([float(r["alpha"]) for r in rates],[float(r["end_population"]) for r in rates],
                   color=color,marker=m,markerfacecolor="none",markersize=8 if arm=="S-PCG" else 5,label=arm)
         sample=next(r for r in rows if r["model"]=="s120" and r["n"]=="4" and r["arm"]==arm and "_refresh" not in r["case"])
@@ -38,6 +49,8 @@ def plot():
                                                      color=color,marker="x",s=60,zorder=4)
     ax.set(yscale="log",xticks=[16,24,32],xlabel="Ring size $N$",ylabel="Global CP error",
            title="SWSSB, $t=0.01$, $\\alpha=0.44$")
+    trajectory.set(yscale="log",xticks=[.025,.05,.075,.10],xlabel="Physical time $t$",
+                   title="SWSSB, $N=32$, $\\alpha=0.44$")
     rate.set(yscale="log",xlabel="Scramble rate $\\alpha$",title="SWSSB, $N=16$, $t=0.01$")
     rate.legend(frameon=False,fontsize=9)
     spin.set(yscale="log",xlabel="Physical time $t$ ($10^{-3}$)",title="S120, $N=4$, fixed seed guard")
