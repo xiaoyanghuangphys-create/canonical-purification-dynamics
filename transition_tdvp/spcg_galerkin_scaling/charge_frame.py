@@ -4,7 +4,7 @@ from time import perf_counter
 
 import numpy as np
 
-from factor_tdvp.tangent_solver import tn,mpo
+from factor_tdvp.tangent_solver import tn
 from ..projected import _COORDS,_transform
 from ..exact_solver_comparison.solvers import make_frame
 
@@ -138,4 +138,3 @@ class Space:
 
 def make_space(x,support="none"):
     return Space(x,support)
-

@@ -6,12 +6,13 @@ from ..davidson import davidson_force, herm
 from ..method_a import preconditioned_force
 from ..exact_solver_comparison.solvers import exact_ambient_force
 from .charge_frame import make_space
+from .full_frame import solve_if_complete
 from .projected_solver import projected_force
 
 
 def stage_provider(arm):
-    projected=arm in ("S-II","S-II-P","E-II","II-J","II-identity")
-    methods={"S-II":"lsmr","S-II-P":"product","E-II":"exact","II-J":"jacobi","II-identity":"identity"}
+    projected=arm in ("S-II","S-II-P","E-II","II-J","II-identity","S-II-P-full")
+    methods={"S-II":"lsmr","S-II-P":"product","E-II":"exact","II-J":"jacobi","II-identity":"identity","S-II-P-full":"product"}
     def stage_force(model,stage,h,cfg,structure,tol):
         if not projected and structure.kind!="odd":
             return c.force(model,stage,h,cfg,structure,tol)
@@ -26,9 +27,15 @@ def stage_provider(arm):
         source=matrix_to_mpo(rhs,model.n)
         def one(rtol,budget):
             if projected:
-                force,info=projected_force(stage,source,support=support,solver=methods[arm],
-                    positive_lower_bound=lower,rtol=rtol,maxiter=budget,cutoff=cfg.cutoff,
-                    dense_range=model.n<=4)
+                candidate=(solve_if_complete(stage,rhs,rtol,budget,cfg.cutoff)
+                           if arm=="S-II-P-full" and structure.kind=="none" else None)
+                if candidate is None:
+                    force,info=projected_force(stage,source,support=support,solver=methods[arm],
+                        positive_lower_bound=lower,rtol=rtol,maxiter=budget,cutoff=cfg.cutoff,
+                        dense_range=model.n<=4)
+                    if arm=="S-II-P-full":info["complete_frame_control"]=False
+                else:
+                    force,info=candidate
                 k=matrix(force)
                 info=dict(info,backend=arm,rtol=rtol,budget=budget,force_norm=c.norm(k))
             else:

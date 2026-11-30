@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 import gzip
 import json
 from pathlib import Path
+from os import getpid
 from time import perf_counter
 import traceback
 import numpy as np
@@ -85,25 +86,51 @@ def cases(group):
     if group=="force_validation":
         return [Case(m,4,c,a,stop=2. if c==16 else .5,mesh="adaptive",tol=1e-5,linear=1e-9)
                 for c in (16,4,2,8) for m in ("s120","fermion") for a in PRIMARY]
+    if group=="precision":
+        return [Case(m,4,16,a,stop=.5,mesh="adaptive",tol=u,linear=v,seed=w)
+                for u,v,w in ((2e-6,1e-7,.001),(1e-6,1e-7,.001),(1e-6,1e-9,.001),(1e-6,1e-7,.0005))
+                for m in ("s120","fermion") for a in PRIMARY]
+    if group=="full_validation":
+        return [Case(m,n,c,"S-II-P-full",stop=t,mesh="adaptive")
+                for n,c,t in ((5,16,.04),(6,16,.004),(6,64,.004))
+                for m in ("fermion","s120")]
     if group=="extra":
         return [Case(m,n,c,a,stop=t,mesh="adaptive",tol=tol) for n,c,t,tol in (
             (5,4,.16,1e-4),(5,16,.04,1e-4),(6,4,.04,1e-4)) for m in ("s120","fermion") for a in PRIMARY]
     raise ValueError(group)
 
 
-def run(spec):
+def matvec_limit(spec):
+    # Optional five-site high-bond model with a nearly singular full tangent.
+    return 50000 if (spec.model,spec.n,spec.chi,spec.arm,spec.mesh)==("fermion",5,16,"S-II-P","adaptive") else None
+
+
+def count_matvecs(r):
+    return sum(solve.get("matvecs",0) for path in r.get("paths",[]) for stage in path["stages"]
+               for solve in stage["force"]["solves"])
+
+
+def resource_stop(time,spec,total):
+    return dict(kind="failed",time=time,requested_final=spec.stop,observation=False,status="budget_exhausted",
+                reasons=["exploratory_matvec_budget"],matvec_limit=matvec_limit(spec),attempted_matvecs=total)
+
+
+def run(spec,refresh=False):
     LOG.mkdir(parents=True,exist_ok=True)
     dest=LOG/(spec.name+".jsonl.gz")
-    if dest.exists():return spec.name,"cached"
+    if dest.exists() and not refresh:return spec.name,"cached"
     start=perf_counter()
     config=spec.config()
     scoring_model=spec.model_instance()
     scorers={}
     times=spec.times()
-    with gzip.open(dest.with_suffix(".partial"),"wt",compresslevel=4) as out:
+    matvecs=0
+    limit=matvec_limit(spec)
+    partial=dest.with_suffix(f".{getpid()}.partial")
+    with gzip.open(partial,"wt",compresslevel=4) as out:
         def save(row):
             out.write(json.dumps(jsonable(row),allow_nan=False,separators=(",",":"))+"\n")
-        save(dict(kind="parameters",spec=asdict(spec),config=asdict(config),times=times))
+        save(dict(kind="parameters",spec=asdict(spec),config=asdict(config),times=times,exploratory_matvec_limit=limit))
         try:
             for r,cp in evolve(spec.model_instance(),times,config,stage_force=stage_provider(spec.arm)):
                 r=dict(r)
@@ -124,12 +151,17 @@ def run(spec):
                             **{"x"+str(i):v for i,v in enumerate(cp.x.tensors)})
                 save(r)
                 out.flush()
+                matvecs+=count_matvecs(r)
+                if limit and matvecs>=limit and cp.time<spec.stop:
+                    r=resource_stop(cp.time,spec,matvecs)
+                    save(r)
+                    break
             status=r["kind"]
         except Exception as exc:
             save(dict(kind="exception",message=str(exc),backtrace=traceback.format_exc()))
             status="exception:"+str(exc)
         save(dict(kind="resource",elapsed_seconds=perf_counter()-start))
-    dest.with_suffix(".partial").replace(dest)
+    partial.replace(dest)
     return spec.name,status
 
 
@@ -142,8 +174,9 @@ if __name__=="__main__":
     p.add_argument("groups",nargs="*")
     p.add_argument("--case",help="JSON object with Case fields, for single-case replay")
     p.add_argument("--workers",type=int,default=3)
+    p.add_argument("--refresh",action="store_true",help="recompute even when the case archive exists")
     args=p.parse_args()
     if not args.case and not args.groups:p.error("specify a group or --case")
     specs=[Case(**json.loads(args.case))] if args.case else list(dict.fromkeys(s for g in args.groups for s in cases(g)))
     with ProcessPoolExecutor(args.workers) as pool:
-        for job in as_completed([pool.submit(run,s) for s in specs]):print(*job.result(),flush=True)
+        for job in as_completed([pool.submit(run,s,args.refresh) for s in specs]):print(*job.result(),flush=True)

@@ -110,3 +110,28 @@ def test_native_pcg_with_positive_occupied_support_bound(monkeypatch):
         assert info["linear_method"]=="pcg" and info["status"]=="converged" and not info["dense_range"]
         np.testing.assert_allclose(matrix(f),matrix(full),atol=2e-8)
 
+
+
+def test_explicit_psd_compatible_range_pcg_has_euclidean_minimum_gauge():
+    x=np.diag([1.,.45,0.,0.])
+    xx=matrix_to_mpo(x,2)
+    trial=random_hermitian(2,731)
+    rhs=x@trial+trial@x
+    reference,_=exact_ambient_force(x,rhs)
+    for metric in ("identity","jacobi","product"):
+        force,info=projected_force(xx,matrix_to_mpo(rhs,2),solver=metric,
+                                   dense_range=True,rtol=1e-11,maxiter=100)
+        assert info["range_policy"]=="explicit_positive_range"
+        assert info["status"]=="converged" and info["nullity"]==4
+        np.testing.assert_allclose(matrix(force),reference,atol=1e-11)
+
+
+def test_indefinite_lsmr_fallback_keeps_audited_near_null_level_out():
+    x=np.diag([1.,-1.+3e-10,.7,.2])
+    rhs=np.zeros_like(x)
+    rhs[0,1]=rhs[1,0]=1.
+    f,info=projected_force(matrix_to_mpo(x,2),matrix_to_mpo(rhs,2),solver="product",
+                           dense_range=True,cutoff=1e-7,rtol=1e-12,atol=1e-13)
+    assert info["status"]=="incompatible_kernel" and info["range_policy"]=="explicit_resolved_ls_range"
+    np.testing.assert_allclose(matrix(f),0.,atol=1e-11)
+    np.testing.assert_allclose(info["projected_residual_abs"],np.sqrt(2.),atol=1e-11)
