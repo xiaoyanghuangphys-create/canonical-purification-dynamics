@@ -1,5 +1,7 @@
 # Does canonical-purification TDVP fail near a transition?
 
+The [exact-solver and active-witness study](exact_solver_comparison/REPORT.md) calls the original PCG-plus-polar baseline below **A0**. On matched inputs, an accurate force amplified SWSSB parity leakage, while an underconverged force caused the large S120 root error. The study also measures how much a root-only witness repair and a separately propagated physical-density corrector each change the result. [Final errors for 215 trajectories](exact_solver_comparison/results/endpoints.csv)
+
 On a six-spin SWSSB ring at the reported critical rate, Algorithm I lost the odd-parity sector at bond dimension four. Its final root was positive to roundoff but occupied the wrong sector. Doubling the bond brought all three methods to a root error of $2.39\times10^{-5}$. The same low-bond method also failed well inside the active phase. In the coherent fermion pump all three methods tracked the four-site root after the initial rank opening. In the S120 spin model an underconverged tangent solve produced a large root error while the CMI error stayed below $5.1\times10^{-6}$ nats at the endpoint. These finite-chain tests identify numerical failure mechanisms. They do not locate a universal threshold in Markov length.
 
 | Method | Smooth root update | Witness |
