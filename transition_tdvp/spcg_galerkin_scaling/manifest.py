@@ -46,7 +46,7 @@ def run():
         v=json.loads(line)
         case={k:v[k] for k in ("n","alpha","chi","method","stop","tol","rtol","fixed","prep")}
         replay="from transition_tdvp.spcg_galerkin_scaling.ring_runs import Case,run;run(Case(**"+repr(case)+"),refresh=True)"
-        records.append(dict(tier="ring_explicit_populations",command="python3 -c "+shlex.quote(replay),**v))
+        records.append(dict(v,tier="ring_explicit_populations",command="python3 -c "+shlex.quote(replay)))
     for r in csv.DictReader(open(OUT/"tensor_summary.csv")):
         f=OUT/"tensor"/r["case"]
         if not f.exists():raise ValueError(str(f))
