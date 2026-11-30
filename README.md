@@ -1,6 +1,8 @@
 # Canonical purification dynamics
 
-**Latest: [factor versus positive-witness scaling study](factor_tdvp_accelerated/scaling_report.md)** —
+[**Davidson force refinement and tangent-projected Sylvester evolution**](transition_tdvp/README.md) compares both new algorithms with Method A across the SWSSB transition and two coherent-dissipation models. The study measures root-sign failures, CMI errors, and the effects of bond, step size, and solver budget.
+
+**[Factor versus positive-witness scaling study](factor_tdvp_accelerated/scaling_report.md)** —
 recovered Actions experiments, repeated comparisons at matched global error,
 separate witness/force/physical-reference costs, and explicit resource limits.
 At three and four spins and global error at most 1e-7, factor MPO-LSQR is
