@@ -84,3 +84,23 @@ def test_exact_ring_integer_generator_and_directed_sqrts():
     truth=expm(.2*dense)@np.square([float(F(v,xd)) for v in x])
     np.testing.assert_allclose(pct,truth,rtol=0,atol=3e-16)
     assert tail<=F(1,10**26) and k<64
+
+
+def test_small_positive_seed_eigenvalue_is_charged_when_clipped():
+    from transition_tdvp.root_only_certified.controller import initial_unsigned_bound
+    x=np.diag([1.,0.]);physical=np.diag([1.,1e-18])
+    assert initial_unsigned_bound(x,physical,1e-18)>=1e-9
+
+
+def test_native_root_telescope_and_legacy_fro_receipt_agree():
+    from types import SimpleNamespace
+    from transition_tdvp.root_only_certified.ring_telescope import compose
+    c=SimpleNamespace(n=4,alpha=.44,name="test",chi=2,arm="G")
+    start=dict(t=0.,cp=1e-10)
+    end=dict(t=.1,cp=.1,root_lower=.2,density_bound=.001,rank_bound=8,
+             bounds={"hermite":{"rank_fro":.0001*np.sqrt(8)}})
+    a=compose(c,[start,end],.2)
+    b=compose(c,[start,dict(end,fro_integral={"hermite":.0001}),dict(end,t=.3,root_lower=-1)],.2)
+    assert len(a)==len(b)==1
+    assert a[0]["upper"]==pytest.approx(b[0]["upper"])
+    assert a[0]["upper"]<np.sqrt(end["density_bound"])

@@ -76,6 +76,9 @@ def grid(group):
     elif group=="finish_refinement":
         old=next(c for c in grid("refinements") if c.n==12 and c.chi==24 and c.arm=="A")
         out.append(replace(old,continuation_seconds=380))
+    elif group=="borderline":
+        old=next(c for c in grid("long_threshold") if c.n==14 and c.alpha==.44 and c.arm=="G")
+        out.append(replace(old,prior_sign_budget=96,sign_budget=1024,continuation_seconds=420))
     elif group=="strict":
         for n,chi,rate,T in ((6,4,.44,.1),(6,8,.44,.1),(8,8,.46,.1),(16,4,.44,.02)):
             for eps in (.01,.001,.0001):
@@ -117,6 +120,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(__doc__)
     p.add_argument("groups",nargs="+");p.add_argument("--workers",type=int,default=2)
     args=p.parse_args()
-    cases=list(dict.fromkeys(c for group in args.groups for c in grid(group)))
+    cases={c.name:c for group in args.groups for c in grid(group)}.values()
     with ProcessPoolExecutor(args.workers) as pool:
         for job in as_completed([pool.submit(run_case,c) for c in cases]):print(*job.result(),flush=True)

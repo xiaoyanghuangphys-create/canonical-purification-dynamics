@@ -170,5 +170,37 @@ def certified_caps(obs):
     table("ring_certified_caps.csv",out)
 
 
+def equivalence(cases,obs):
+    population=defaultdict(list)
+    for r in obs:population[r["name"]].append(r)
+    chosen=[r for r in cases if r["prep"]=="uniform" and r["n"] in (6,8) and
+            r["alpha"] in (.44,.46) and r["chi"]==4 and r["T"]==.5 and r["h"]==.1]
+    keys=lambda r:(r["n"],r["alpha"],r["arm"])
+    baseline={keys(r):r for r in chosen if r["adaptive"]=="fixed" and r["metric"]=="product"
+              and r["guard"]=="residual" and not r["warm"]}
+    rec=[]
+    for r in chosen:
+        base=baseline[keys(r)]
+        for eps in TARGETS:
+            for sensitivity in (.05,.1,.2):
+                vals=(r["achieved_endpoint"],r["peak_observations"],base["achieved_endpoint"],base["peak_observations"])
+                ok=r["status"]==base["status"]=="completed" and all(x is not None for x in vals)
+                if ok:
+                    e,p,eb,pb=vals
+                    classification=(e<=eps)==(eb<=eps) and (p<=eps)==(pb<=eps)
+                    ed=e-eb;pd=p-pb
+                    support=all(q["negative"] is not None and q["negative"]<=1e-7 and q["even"] is not None and q["even"]<=1e-7
+                                for q in population[r["name"]])
+                    valid=classification and support and ed<=max(1e-10,sensitivity*max(eb,eps)) and pd<=max(1e-10,sensitivity*max(pb,eps))
+                else:classification=False;support=False;valid=False;ed=pd=None
+                rec.append(dict(n=r["n"],alpha=r["alpha"],arm=r["arm"],name=r["name"],baseline=base["name"],
+                    epsilon=eps,sensitivity=sensitivity,family="fixed force" if r["adaptive"]=="fixed" else "integrator",
+                    endpoint=r["achieved_endpoint"],peak=r["peak_observations"],endpoint_excess=ed,peak_excess=pd,
+                    same_classification=classification,clean_sampled_support=support,pass_at_this_resolution=valid,
+                    strict_certified_target=(r["final_cp_certificate"] is not None and r["final_cp_certificate"]<=eps),
+                    independent_variant_refinement="baseline repeats only; equivalence provisional"))
+    table("ring_equivalence.csv",rec)
+
+
 if __name__=="__main__":
-    cases,obs=collect();thresholds(obs);certified_caps(obs)
+    cases,obs=collect();thresholds(obs);certified_caps(obs);equivalence(cases,obs)

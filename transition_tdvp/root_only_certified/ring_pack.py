@@ -8,6 +8,8 @@ def main():
     for f in sorted(OUT.glob("*/path.npz")):
         case=f.parent
         if not (case/"run.jsonl.gz").exists():continue
+        # A published certificate can identify the original ZIP bytes.
+        if (case/"certificate.jsonl.gz").exists() or (OUT.parent/"rational_ring"/(case.name+".json")).exists():continue
         with np.load(f) as data:
             if "q0" in data:continue
             rows=load(case);n=rows[0]["case"]["n"];out={}

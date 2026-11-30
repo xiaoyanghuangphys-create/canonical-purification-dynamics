@@ -233,6 +233,10 @@ def positivity(x,threshold=1e-14,visits=96):
     """Validate odd entries. Optional fixed-budget larger tiles retain more cancellations."""
     lo,hi,cost=_intervals(x,threshold,min(96,visits),3)
     if lo>threshold or visits<=96:return lo,hi,cost
+    if visits>=1024:
+        lower,upper,used=_intervals(x,threshold,192,6)
+        lo=max(lo,lower);hi=min(hi,upper);cost+=used
+        if lo>threshold:return lo,hi,cost
     for rev in (False,True):
         trial=x if not rev else Train([a.transpose(2,1,0) for a in x.a[::-1]],[1-q for q in x.q[::-1]])
         lower,upper,used=_intervals(trial,threshold,visits,4)

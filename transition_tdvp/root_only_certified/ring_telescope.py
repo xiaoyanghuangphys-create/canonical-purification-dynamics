@@ -13,13 +13,18 @@ def compose(c,records,initial_lower):
     total=records[0]["cp"];lower=initial_lower;t=0.;rows=[]
     for r in records[1:]:
         if "t" not in r:continue
-        if "fro_integral" not in r or "root_lower" not in r:return []
+        if "root_lower" not in r:break
+        integrals=r.get("fro_integral")
+        if integrals is None:
+            # Older receipts store exactly sqrt(rank) times the same Frobenius
+            # integral, including sqrt(rank) times each compression allowance.
+            integrals={k:v["rank_fro"]/sqrt(r["rank_bound"]) for k,v in r["bounds"].items()}
         h=r["t"]-t
-        if r["root_lower"]<=0:return []  # this implementation uses an explicit PSD sign proof
+        if r["root_lower"]<=0:break  # this implementation uses an explicit PSD sign proof
         # No-event survival of the incoming numerical ensemble, not of a reference.
         denominator=r["root_lower"]+max(0.,lower)*exp(-c.n*h/2)
         gamma=c.n*(1-c.alpha)
-        df=exp(gamma*h/2)*min(r["fro_integral"].values())/denominator
+        df=exp(gamma*h/2)*min(integrals.values())/denominator
         local=min(sqrt(r["density_bound"]),df);total+=local
         rows.append(dict(case=c.name,n=c.n,chi=c.chi,arm=c.arm,t=r["t"],upper=min(r["cp"],total),
                          cumulative_unsigned=total,original=r["cp"],local_unsigned=local,

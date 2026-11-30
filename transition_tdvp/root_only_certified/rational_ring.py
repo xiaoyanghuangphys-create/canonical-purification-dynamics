@@ -100,6 +100,8 @@ def observe(folder):
         for r in (r for r in rows if "checkpoint" in r):
             x,d=amplitudes(fetch(data,r["checkpoint"],c.n))
             now=F(r["t"])
+            if (not result and now!=0) or (result and now<=prev):
+                raise ValueError("checkpoint times must start at zero and strictly increase")
             if not result:
                 m=len(x);total=distance(x,d,[1]*m,m)
                 density=sum(abs(F(v*v,d*d)-F(1,m)) for v in x);degree=None;inc=total
@@ -132,7 +134,10 @@ if __name__=="__main__":
         if not args.folders and not selected(c):continue
         path=dest/(folder.name+".json")
         source_hash=hashlib.sha256((folder/"path.npz").read_bytes()).hexdigest()
-        if path.exists() and json.loads(path.read_text()).get("tensor_sha256")==source_hash:continue
-        out=observe(folder);out["tensor_sha256"]=source_hash
+        journal_hash=hashlib.sha256((folder/"run.jsonl.gz").read_bytes()).hexdigest()
+        if path.exists():
+            cached=json.loads(path.read_text())
+            if cached.get("tensor_sha256")==source_hash and cached.get("journal_sha256")==journal_hash:continue
+        out=observe(folder);out.update(tensor_sha256=source_hash,journal_sha256=journal_hash)
         path.write_text(json.dumps(out,separators=(",",":"))+"\n")
         print(out["case"],out["rows"][-1]["cp_upper"],flush=True)

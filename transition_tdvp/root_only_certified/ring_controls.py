@@ -16,7 +16,7 @@ def stored(folder,t):
 
 
 def main():
-    folder=next(OUT.glob("N14_a0.44_D32_G_product_T8_h0.1_w96*"));c,x=stored(folder,1.)
+    folder=next(f for f in OUT.glob("N14_a0.44_D32_G_product_T8_h0.1_w96*") if "_fromsign" not in f.name);c,x=stored(folder,1.)
     bench=[]
     for fast in (False,True):
         token=FAST_REDUCE.set(fast)
@@ -28,7 +28,7 @@ def main():
             bench.append(q)
         finally:FAST_REDUCE.reset(token)
     (OUT.parent/"ring_prefix_control.json").write_text(json.dumps(dict(source=folder.name,t=1.,runs=bench),default=_json,indent=2)+"\n")
-    folder=next(OUT.glob("N14_a0.44_D28_G_product_T8_h0.1_w96*sign256"))
+    folder=next(f for f in OUT.glob("N14_a0.44_D28_G_product_T8_h0.1_w96*sign256") if "_fromsign" not in f.name)
     c,x=stored(folder,5.4);trial=x;rows=[]
     for h in (c.h/2,c.h):
         v,info=force(trial,c.alpha,"G",c.work,c.rtol,sign_budget=c.sign_budget)

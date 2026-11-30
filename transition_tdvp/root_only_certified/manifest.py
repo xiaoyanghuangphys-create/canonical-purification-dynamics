@@ -25,6 +25,12 @@ def digest(p):
 
 def verify():
     planned={t.name for g in GROUPS for t in design(g)}
+    for family,table,folder,key in (("ring","ring_cases.csv","ring_native","name"),
+                                  ("coherent","coherent_cases.csv","coherent_native","case")):
+        archived=({p.parent.name for p in (OUT/folder).glob("*/run.jsonl.gz")} if family=="ring" else
+                  {p.name[:-len(".jsonl.gz")] for p in (OUT/folder).glob("*.jsonl.gz")})
+        with (OUT/table).open() as f:listed={r[key] for r in csv.DictReader(f)}
+        if archived!=listed:raise ValueError(f"{family} table and archive differ: {sorted(archived^listed)[:5]}")
     present={p.name[:-len(".jsonl.gz")] for p in LOG.glob("*.jsonl.gz")}
     missing=planned-present
     if missing:raise ValueError(f"{len(missing)} unfinished or unrecorded experiments: {sorted(missing)[:3]}")
@@ -59,7 +65,16 @@ def verify():
                 total+=1
         exact+=1
     assert formal_excess<1e-12
-    return dict(planned_dense_trials=len(planned),unplanned_sorted=sorted(present-planned),scores_checked=checks,
+    positive_telescope=0;native_excess=0.;last=None;physical={}
+    for row in csv.DictReader((OUT/"ring_root_telescope.csv").open()):
+        if row["case"]!=last:
+            last=row["case"];p=OUT/"ring_native"/last/"score.jsonl.gz"
+            physical={r["t"]:r["cp"] for r in records(p) if "cp" in r} if p.exists() else {}
+        t=float(row["t"])
+        if t in physical:
+            native_excess=max(native_excess,physical[t]-float(row["upper"]));positive_telescope+=1
+    assert native_excess<tol
+    return dict(native_telescope_scored=positive_telescope,native_telescope_maximum_excess=native_excess,planned_dense_trials=len(planned),unplanned_sorted=sorted(present-planned),scores_checked=checks,
         dense_signed_excess=max_excess,dense_density_excess=max_density,strict_points_checked=online,
         strict_signed_excess=max_online,rational_archives_compared=exact,rational_scores_compared=total,
         reference_excess_over_formal_bound=formal_excess)

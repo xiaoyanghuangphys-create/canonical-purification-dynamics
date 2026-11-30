@@ -34,6 +34,14 @@ def dense_cost(model,left,right,h,method="hermite",subdivide=0):
                           subdivide=subdivide,product=False)
 
 
+def initial_unsigned_bound(x,physical,density_error):
+    from .local_telescope import root
+    seed_root=c.psd_root(physical)
+    seed_residual=c.trace_norm(seed_root@seed_root-physical)
+    return min(float(np.sqrt(density_error)),
+               float(np.linalg.norm(root(x,np.abs)-seed_root)+np.sqrt(seed_residual)))
+
+
 def signed_receipt(cp,density):
     from .certificate import CertificateState
     x=c.herm(matrix(cp.x))
@@ -83,7 +91,7 @@ def evolve(model,times,cfg,arm,policy):
     x=matrix(cp.x)
     density=c.trace_norm(x@x-model.initial_density)
     from . import local_telescope as telescope
-    amplitude=float(np.linalg.norm(telescope.root(x,np.abs)-c.psd_root(model.initial_density)))
+    amplitude=initial_unsigned_bound(x,model.initial_density,density)
     yield dict(kind="initial",t=0.,observation=True,committed_density=density),cp,()
     next_h=cfg.h0
     total=consecutive=0
