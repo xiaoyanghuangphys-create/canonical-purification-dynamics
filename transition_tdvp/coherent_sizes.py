@@ -17,7 +17,7 @@ def main():
                 for model in ("fermion", "s120"):
                     for method in ("A", "I", "II"):
                         row = run_case(model, method, n, chi, .02, .04, 2, rtol=1e-6,
-                                       maxiter=60, witness_steps=1, corrections=3)
+                                       maxiter=60, witness_steps=1)
                         stream.write(json.dumps(row, allow_nan=False) + "\n")
                         stream.flush()
 

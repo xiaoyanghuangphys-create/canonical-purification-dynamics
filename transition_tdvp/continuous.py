@@ -1,4 +1,4 @@
-"""Carry one ODE-derived rank-opening seed through onset to t=0.5."""
+"""Follow a root through opening and subsequent dynamics to t=0.5."""
 import argparse
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from .benchmarks import get_model, score
-from .evolution import Settings, advance_density, evolve, matrix, psd_root
+from .evolution import Settings, advance_root, initial_pair, matrix, psd_root
 
 
 def trajectory(name, method, chi, steps):
@@ -21,14 +21,20 @@ def trajectory(name, method, chi, steps):
         s = score(model, info["time"], matrix(x), chi)
         saved.append(dict(time=info["time"], cp_error=s["cp_error"], chi_error_floor=s["chi_error_floor"],
                           cmi_error_max=s["cmi_error_max"], negative_root_norm=s["negative_root_norm"],
-                          witness=info["witness"].get("witness_distance"),
+                          witness=info["witness"].get("witness_distance"), opening=info.get("opening"),
+                          opening_checks=info["opening_checks"],
                           force_status=[f.get("status", "direct") for f in info["solves"]],
                           force_iterations=sum(f.get("iterations",0) for f in info["solves"])))
-    seed = advance_density(model, model.initial_density, times[0])
+    x, h = initial_pair(model, cfg)
+    x, h, preparation = advance_root(model, x, h, times[0], cfg)
+    seed = matrix(x)
     exact_seed = model.reference_root(times[0]) if hasattr(model, "reference_root") else psd_root(model.reference(times[0]))
-    evolve(model, times, cfg, on_step=observe)
+    for j, dt in enumerate(np.diff(times)):
+        x, h, info = advance_root(model, x, h, dt, cfg)
+        info["time"] = float(times[j+1])
+        observe(x, info)
     return dict(model=name, method=method, n=n, chi=chi, steps=steps,
-                seed_time=times[0], seed_error_before_compression=float(np.linalg.norm(psd_root(seed)-exact_seed)),
+                seed_time=times[0], seed_error=float(np.linalg.norm(seed-exact_seed)), preparation=preparation,
                 rtol=cfg.rtol, maxiter=cfg.maxiter, checkpoints=saved)
 
 

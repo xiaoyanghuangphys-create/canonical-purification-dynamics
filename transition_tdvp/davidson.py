@@ -1,7 +1,7 @@
 """Davidson residual expansions for a Hermitian Sylvester linear system.
 
 This full-force backend stores small-chain operator matrices. It never forms
-the Liouville-space matrix or diagonalizes X to obtain the force. An optional
+the Liouville-space matrix or diagonalizes X to obtain the force. A
 rank-revealing QR fixes the kernel-kernel gauge for singular Hermitian X.
 """
 import numpy as np
@@ -61,8 +61,8 @@ def davidson_force(x, rhs, *, rtol=1e-8, atol=1e-12, maxiter=80, space=18,
         if np.linalg.norm(residual) <= threshold:
             status = "converged"
             break
-        # Davidson uses (diag(A)-theta)^{-1} r. This linear problem has
-        # a fixed shift of zero. Reorthogonalize twice in Frobenius geometry.
+        # Approximate the residual correction S_x(delta)=r with its
+        # matrix-unit diagonal, then reorthogonalize in Frobenius geometry.
         direction = range_part(residual / safe) if precondition else residual.copy()
         before = np.linalg.norm(direction)
         for _pass in range(2):
@@ -77,7 +77,10 @@ def davidson_force(x, rhs, *, rtol=1e-8, atol=1e-12, maxiter=80, space=18,
         images.append((x @ direction + direction @ x).ravel())
         design = np.stack(images, axis=1)
         # Hermitian columns have real inner products, also for complex inputs.
-        coeff = np.linalg.lstsq(design, anchor_residual.ravel(), rcond=None)[0].real
+        rhs_flat = anchor_residual.ravel()
+        real_design = np.concatenate((design.real, design.imag))
+        coeff = np.linalg.lstsq(real_design, np.concatenate((rhs_flat.real, rhs_flat.imag)),
+                                rcond=None)[0]
         fit = offset + np.tensordot(coeff, np.stack(directions), axes=1)
         residual = herm(target - (x @ fit + fit @ x))
         history.append(float(np.linalg.norm(residual)))
@@ -90,29 +93,33 @@ def davidson_force(x, rhs, *, rtol=1e-8, atol=1e-12, maxiter=80, space=18,
     if null_forcing > max(atol, rtol * np.linalg.norm(rhs)):
         status = "incompatible_kernel"
     full = np.linalg.norm(rhs - (x @ fit + fit @ x))
-    return herm(fit), dict(status=status, iterations=len(history), history=history,
+    return herm(fit), dict(status=status, iterations=len(history), history=history, preconditioned=bool(precondition),
                            null_forcing=null_forcing, numerical_rank=rank,
                            residual_abs=float(full), full_residual=float(full / max(np.linalg.norm(rhs), atol, 1e-300)))
 
 
-def fit_witness(x, h, retract, *, rtol=1e-8, maxiter=80, updates=4):
-    """Fit a monitoring factor at fixed X, with backtracking after bond truncation."""
-    distance = float(np.linalg.norm(x - h @ h))
-    total = 0
-    accepted = 0
+def fit_witness(x, h, retract, *, rtol=1e-8, maxiter=80, updates=4, precondition=True):
+    """At fixed X, solve H dH + dH H = X - H² and recheck after truncation."""
+    if int(updates) != updates or updates < 0:
+        raise ValueError("updates must be a nonnegative integer")
+    threshold = max(1e-12, rtol * np.linalg.norm(x))
+    distance = float(np.linalg.norm(x - h @ h.conj().T))
+    history, solves = [distance], []
     for _ in range(updates):
-        if distance <= max(1e-12, rtol * np.linalg.norm(x)):
+        if distance <= threshold:
             break
-        dh, info = davidson_force(h, x - h @ h, rtol=rtol, maxiter=maxiter)
-        total += info["iterations"]
+        dh, info = davidson_force(h, herm(x - h @ h.conj().T), rtol=rtol,
+                                  maxiter=maxiter, precondition=precondition)
+        solves.append(info)
         for length in (1., .5, .25, .125, .0625):
             trial = retract(h + length * dh)
             new_distance = float(np.linalg.norm(x - trial @ trial.conj().T))
             if new_distance < distance:
                 h, distance = trial, new_distance
-                accepted += 1
+                history.append(distance)
                 break
         else:
             break
-    return h, dict(witness_distance=distance, iterations=total, updates=accepted,
-                   status="converged" if distance <= max(1e-12, rtol * np.linalg.norm(x)) else "inexact")
+    return h, dict(witness_distance=distance, history=history, linear_solves=solves,
+                   iterations=sum(i["iterations"] for i in solves), updates=len(history)-1,
+                   status="converged" if distance <= threshold else "inexact")

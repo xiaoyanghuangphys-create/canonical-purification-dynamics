@@ -142,24 +142,24 @@ def davidson_force_mpo(x, rhs, *, work_bond=16, rtol=1e-7, atol=1e-12,
     return best, dict(status=status, iterations=len(history), residual_abs=best_norm,
                       full_residual=best_norm / rhs_norm if rhs_norm else best_norm,
                       normal_residual_abs=normal, jacobi_scale=scale, history=history,
-                      work_bond=work_bond, degree=degree if precondition else 0,
+                      work_bond=work_bond, degree=degree if precondition else 0, preconditioned=bool(precondition),
                       range_preserving=range_preserving)
 
 
-def davidson_step_mpo(x, rhs_mpo, dt, chi, target, *, corrections=3, **solver):
-    """Midpoint predictor and averaged-force refinements against a physical target MPO."""
-    if not np.isfinite(dt) or dt <= 0 or int(chi) != chi or chi < 1 or target.n != x.n:
-        raise ValueError("Invalid step size, bond or physical target")
-    if int(corrections) != corrections or corrections < 0:
-        raise ValueError("corrections must be a nonnegative integer")
-    target_norm = _check_hermitian(target)
+def davidson_step_mpo(x, rhs_mpo, dt, chi, *, before_stage=None, **solver):
+    """Smooth midpoint step using two iteratively refined force linear solves."""
+    if not np.isfinite(dt) or dt <= 0 or int(chi) != chi or chi < 1:
+        raise ValueError("Invalid step size or state bond")
     solves = []
 
-    def velocity(_, stage):
-        density = _product(stage, stage)
-        density = tn.compress(density, density.bond_dimension())[0]
-        rhs = rhs_mpo(density)
-        f, info = davidson_force_mpo(stage, tn.compress(rhs, rhs.bond_dimension())[0], **solver)
+    def velocity(elapsed, stage):
+        if before_stage is not None:
+            before_stage(elapsed, stage)
+        square = _product(stage, stage)
+        square = tn.compress(square, square.bond_dimension())[0]
+        rhs = rhs_mpo(square)
+        rhs = tn.compress(rhs, rhs.bond_dimension())[0]
+        f, info = davidson_force_mpo(stage, rhs, **solver)
         solves.append(info)
         return f, info
 
@@ -167,27 +167,7 @@ def davidson_step_mpo(x, rhs_mpo, dt, chi, target, *, corrections=3, **solver):
         return hermitian_round(value, chi, normalize=True), {}
 
     current, _ = tn.midpoint_step(x, 0., dt, velocity, chi, retract=retract, mode="two")
-    defect = tn.add(target, _product(current, current), beta=-1.)
-    residuals = [tn.norm(defect)]
-    tolerance = max(solver.get("atol", 1e-12), solver.get("rtol", 1e-7) * target_norm)
-    for _ in range(corrections):
-        if residuals[-1] <= tolerance:
-            break
-        source = hermitian_round(defect, defect.bond_dimension())
-        df, info = davidson_force_mpo(current, tn.scale(source, 1/dt), **solver)
-        solves.append(info)
-        direction = tn.tangent_project_two(current, df)
-        for alpha in (1., .5, .25, .125, .0625):
-            candidate, _ = retract(tn.add(current, direction, beta=dt * alpha))
-            candidate_defect = tn.add(target, _product(candidate, candidate), beta=-1.)
-            error = tn.norm(candidate_defect)
-            if error < residuals[-1] * (1 - 1e-12):
-                current, defect = candidate, candidate_defect
-                residuals.append(error)
-                break
-        else:
-            break
-    return current, dict(solves=solves, density_residuals=residuals)
+    return current, dict(solves=solves)
 
 
 def davidson_witness_mpo(x, h, chi, *, updates=4, **solver):

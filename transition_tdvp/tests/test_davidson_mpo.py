@@ -52,8 +52,45 @@ def test_range_preserving_mode_eliminates_hidden_dark_block_on_singular_root():
     assert gauges[0] > .1 and gauges[1] < 1e-10
 
 
-def test_s120_mpo_force_refines_density_before_independent_witness_fit():
+def test_s120_uses_refined_stage_force_and_monitoring_witness():
     row = check(3, .4, .1, True)
-    assert row["cp_error"] < 1e-7
-    assert row["density_residuals"][-1] < 1e-7 * row["density_residuals"][0]
-    assert row["witness_distances"][-1] < 1e-7
+    assert row["force_status"] == ["converged", "converged"]
+    assert row["witness_force_status"] and set(row["witness_force_status"]) == {"converged"}
+    assert row["witness_distances"][-1] < 1e-7 * row["witness_distances"][0]
+    assert .0001 < row["cp_error"] < .003
+
+
+def test_each_mpo_stage_calls_generator_on_its_own_square():
+    from transition_tdvp.davidson_mpo import davidson_step_mpo
+    from transition_tdvp.coherent import make_s120
+    from transition_tdvp.evolution import psd_root
+    model = make_s120(3)
+    x = matrix_to_mpo(psd_root(model.reference(.2)), 3)
+    roots, inputs = [], []
+    def stage(_, value):
+        roots.append(matrix(value))
+    def rhs(rho):
+        inputs.append(matrix(rho))
+        return model.mpo_rhs(rho)
+    _, history = davidson_step_mpo(x, rhs, .01, 4, before_stage=stage)
+    assert len(roots) == len(inputs) == len(history["solves"]) == 2
+    for a, rho in zip(roots, inputs):
+        np.testing.assert_allclose(a @ a, rho, atol=2e-14)
+    assert np.linalg.norm(inputs[0]-inputs[1]) > 1e-5
+
+
+def test_dense_witness_uses_same_linear_preconditioner_for_each_newton_update(monkeypatch):
+    from transition_tdvp.davidson import fit_witness
+    def forbid(*args, **kwargs):
+        raise AssertionError("Linear force or witness solver attempted spectral diagonalization")
+    monkeypatch.setattr(np.linalg, "eigh", forbid)
+    monkeypatch.setattr(np.linalg, "eig", forbid)
+    h = np.diag([.13, .7, .9])
+    x = h @ h + np.diag([.02, .03, .04])
+    for enabled in (True, False):
+        result, info = fit_witness(x, h, lambda a:a, rtol=1e-10, updates=5, precondition=enabled)
+        assert info["status"] == "converged" and info["linear_solves"]
+        assert all(step["preconditioned"] == enabled for step in info["linear_solves"])
+        np.testing.assert_allclose(result @ result, x, atol=1e-10)
+        if enabled:
+            assert all(step["iterations"] == 1 for step in info["linear_solves"])

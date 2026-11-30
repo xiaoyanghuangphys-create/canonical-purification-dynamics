@@ -27,22 +27,26 @@ def main():
            ylabel="Central-cut lower bound on root error")
     ax.legend(frameon=False)
     ax = axs[0, 1]
-    rows = [json.loads(s) for s in (HERE/"swssb_size.jsonl").read_text().splitlines()]
-    for method, color, marker in (("A",BLUE,"o"),("I",ORANGE,"s"),("II",TEAL,"x")):
-        for chi, style in ((4,"--"),(8,"-")):
-            a=sorted((r for r in rows if r["method"]==method and r["chi"]==chi),key=lambda r:r["alpha"])
-            ax.semilogy([r["alpha"] for r in a],[r["cp_error"] for r in a], ls=style, marker=marker,
-                        markerfacecolor="none",ms=7,color=color,label=method if chi==8 else None)
-    ax.set(title="SWSSB relaxation, 8 spins at $t=0.5$", xlabel=r"scrambling rate $\alpha$",
+    rows = [json.loads(line) for line in (HERE / "swssb_relaxation.jsonl").read_text().splitlines()]
+    for method, color, marker in (("A", BLUE, "o"), ("I", ORANGE, "s"), ("II", TEAL, "x")):
+        for chi, style in ((4, "--"), (8, "-")):
+            row = next(r for r in rows if (r["method"], r["chi"], r["dt"], r["alpha"]) ==
+                       (method, chi, .2, .44))
+            samples = [sample for sample in row["samples"] if sample["time"] > 0]
+            ax.semilogy([sample["time"] for sample in samples], [sample["cp_error"] for sample in samples],
+                        ls=style, marker=marker, markerfacecolor="none", ms=6, color=color,
+                        label=method if chi == 8 else None)
+    ax.set(title=r"SWSSB at $\alpha=0.44$, 6 spins", xlabel="physical time",
            ylabel="Canonical-root error")
-    ax.legend(frameon=False,ncol=3,title=r"Dashed $\chi=4$, solid $\chi=8$")
+    ax.legend(frameon=False, ncol=3, title=r"Dashed $\chi=4$, solid $\chi=8$")
     ax = axs[1, 0]
     rows=[json.loads(s) for s in (HERE/"continuous.jsonl").read_text().splitlines()]
     for name, style in (("fermion","-"),("s120","--")):
-        for method,color in (("A",BLUE),("I",ORANGE),("II",TEAL)):
+        for method,color,marker,offset in (("A",BLUE,"o",0),("I",ORANGE,"s",2),("II",TEAL,"x",4)):
             row=next(r for r in rows if (r["model"],r["method"],r["chi"],r["steps"])==(name,method,16,48))
             ax.loglog([s["time"] for s in row["checkpoints"]],[s["cp_error"] for s in row["checkpoints"]],
-                      ls=style,color=color,label=method if name=="fermion" else None)
+                      ls=style,color=color,marker=marker,markevery=(offset,6),markersize=4,
+                      markerfacecolor="none",label=method if name=="fermion" else None)
     ax.set(title="One seed, 4 sites and 48 time steps",xlabel="physical time",ylabel="Canonical-root error")
     ax.legend(frameon=False,ncol=3,title="Solid fermion, dashed S120")
     ax = axs[1, 1]

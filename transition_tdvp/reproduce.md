@@ -4,7 +4,7 @@ Run from the root of the repository on the research branch. It builds on the exi
 
 ## Use the solvers
 
-The finite-chain driver below starts at the pure input, detects kernel forcing, and takes the first interval as a finite-channel bridge. The returned history includes force residuals, iteration-limit flags, endpoint force refinements and witness distances. The small-system driver continues through finite flagged updates to measure their effects.
+The finite-chain driver below starts at the pure input, detects an opening, and applies a finite-channel bridge from the current root. The returned history includes force residuals, iteration-limit flags, opening confirmations and witness distances. The small-system driver continues through finite flagged updates to measure their effects.
 
 ```python
 from transition_tdvp.coherent import make_fermion
@@ -17,7 +17,9 @@ for method in ("A", "I", "II"):
     print(method, history[-1]["time"], history[-1]["witness"])
 ```
 
-For MPO inputs, II uses `projected_midpoint(X, model.mpo_rhs, dt, chi)` followed by `projected_witness(X_new, H, chi)`. I's `physical_mpo.davidson_interval` carries the independent density, root, witness and time together. It estimates the density-propagation error by step doubling. The witness distance only labels proximity to the positive cone. General singular startup still requires a finite-channel seed or a model-specific opening direction. An eight-site check starts, evolves and scores entirely in MPO form. [MPO backend and limitations](mpo_davidson.md) · [MPO example](physical_mpo_check.py)
+To continue a piecewise path, call `advance_root(model_for_interval, X, H, dt, settings)` and carry its returned root and factor into the next interval. Each generator receives the square of its current stage root. A rank event at a later time follows the same rule as at startup. The original Method A uses its marginal-product preconditioner at every smooth stage and constructs an event-local witness when necessary.
+
+For MPO inputs use `physical_mpo.projected_interval` for II or `physical_mpo.davidson_interval` for I. Both advance an `MPOCheckpoint(time, root, witness)` and accept an optional opening provider that checks both force stages. Supply `opening=finite_chain_opening(model)` for the common finite-chain treatment or a support check for the particular physical generator. A failed smooth solve returns the incoming checkpoint and the force diagnostics. II checks convergence of the projected problem and also records the ambient residual. The 32-site projected regression uses an invariant support and disables dense export for the entire smooth step and witness update. The eight-site Davidson walker also has an invariant sector. [MPO entry points](physical_mpo.py) · [Example](physical_mpo_check.py) · [MPO step tests](tests/test_physical_mpo.py) · [Opening tests](tests/test_rank_opening.py)
 
 ## Run the experiments
 
@@ -53,6 +55,7 @@ The plotting command uses the committed result files and writes the figure besid
 - `cp_error` is the Frobenius distance to the independent positive root. `density_error` compares the represented physical state to the independent density. `negative_root_norm` measures the Frobenius norm of the negative part of the Hermitian component of the actual stored amplitude.
 - `chi_error_floor` is the maximum omitted Schmidt-tail norm across cuts at the stored bond cap. A zero tail is compatible with time error, Sylvester-solve error, or choosing an incorrect root.
 - `observed.cmi` and `reference.cmi` are in nats. Width keys are strings. The SWSSB widths count sites on each side of the center with the entire complement retained. The coherent models use single-site or single-cell ends and a centered buffer.
-- `history[].force` contains the original stage diagnostics and any averaged-force corrections. In I, `null_forcing` measures incompatible source in a numerical kernel. In II, `projected_residual` and `full_residual` distinguish convergence of the reduced problem from fidelity to the ambient equation. A’s direct force backend reports null forcing and polar-branch discrepancy. Its iterative flags count is always zero.
-- `endpoint_density_defects` contains the measured density error against I’s independently propagated numerical target before and after each accepted correction. `witness_distance` is the measured upper bound on the negative-part norm. Witness fit convergence and actual root error are independently recorded.
-- A missed residual tolerance and a physically inaccurate endpoint are separate outcomes. The unbridged comparisons record deliberate failures. Timing profiles include witness work for I and II, and independent density evolution for I. They do not constitute a matched-runtime scaling study. [Measurement files](results/)
+- `history[].force` holds the smooth midpoint force diagnostics. A and I report the ambient Sylvester residual and incompatible kernel forcing. II reports both projected and ambient residuals. Finite-chain trajectories continue after a flagged finite iterate so the endpoint effect can be measured. Iteration totals count the retained smooth stages. At a midpoint-triggered event the discarded trial can also have used a first-stage solve.
+- `witness_distance` measures proximity to $HH^\dagger$. I’s recorded linear witness solves use the same Davidson preconditioner setting as its forces. Turning off preconditioning is an ablation for both equations.
+- `opening_checks` records triggered probes and confirmation at the incoming root. An `opening` field marks an actual channel event. Window preparation from zero to a positive starting time is recorded separately from the requested midpoint intervals.
+- A missed residual tolerance, a positivity alarm and an inaccurate physical observable are distinct outcomes. Runs with the bridge disabled deliberately test the singular force equation. Wall time includes stage solves and monitoring and varies with the numerical environment. [Measurement files](results/)

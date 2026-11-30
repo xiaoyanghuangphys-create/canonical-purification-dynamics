@@ -1,113 +1,104 @@
-"""Independent Hermitian density-MPO propagation for Algorithm I endpoints."""
+"""Root-only MPO checkpoints with two-stage force and rank-opening dispatch."""
 from dataclasses import dataclass
 
 import numpy as np
 
-from factor_tdvp.tangent_solver import mpo, tn
-from cp_accuracy_refinement import hermitian_round
-from .davidson_mpo import _sum, davidson_step_mpo, davidson_witness_mpo
-from .projected import _check_hermitian
-
-
-def _rk4(density, rhs_mpo, step, bond):
-    """Classical RK4, measuring the actual Frobenius change at every TT rounding."""
-    state_moves, derivative_moves = [], []
-
-    def rounded(value, moves):
-        compressed = hermitian_round(value, bond)
-        moves.append(tn.distance(value, compressed))
-        return compressed
-
-    def derivative(state):
-        return rounded(rhs_mpo(state), derivative_moves)
-
-    k1 = derivative(density)
-    k2 = derivative(rounded(tn.add(density, k1, beta=step / 2), state_moves))
-    k3 = derivative(rounded(tn.add(density, k2, beta=step / 2), state_moves))
-    k4 = derivative(rounded(tn.add(density, k3, beta=step), state_moves))
-    result = rounded(_sum([(1., density), (step/6, k1), (step/3, k2),
-                           (step/3, k3), (step/6, k4)]), state_moves)
-    # Derivatives have units of density/time. This indicator charges their
-    # rounding in density units. It does not propagate errors through L.
-    rounding = sum(state_moves) + step * max(derivative_moves)
-    return result, rounding
-
-
-def advance_density_mpo(density, rhs_mpo, dt, *, bond=16, rtol=1e-6, atol=1e-12, max_trials=32):
-    """Advance an autonomous Lindblad path with RK4 step doubling at a fixed bond.
-
-    Accept the two-half-step density after checking a local time-error
-    estimate, the measured rounding moves and trace drift. On exhaustion,
-    return the last accepted partial state with its elapsed time. The method
-    neither preserves positivity by construction nor gives a global bound.
-    """
-    if (not np.isfinite([dt, rtol, atol]).all() or dt <= 0 or not 0 < rtol < 1 or atol < 0
-            or any(int(i) != i or i < 1 for i in (bond, max_trials))):
-        raise ValueError("Invalid physical time, tolerance, bond or trial budget")
-    initial_norm = _check_hermitian(density)
-    if abs(mpo.trace(density) - 1.) > max(atol, rtol):
-        raise ValueError("Independent physical input must have unit trace within tolerance")
-    current, elapsed, h, accepted = density, 0., dt, 0
-    history = []
-    for _ in range(max_trials):
-        remaining = dt - elapsed
-        h = min(h, remaining)
-        full, coarse_round = _rk4(current, rhs_mpo, h, bond)
-        half, first_round = _rk4(current, rhs_mpo, h / 2, bond)
-        fine, second_round = _rk4(half, rhs_mpo, h / 2, bond)
-        temporal = tn.distance(fine, full) / 15
-        rounding = first_round + second_round
-        allowance = (atol + rtol * max(initial_norm, tn.norm(fine))) * (h / dt)
-        trace_move = abs(mpo.trace(fine) - mpo.trace(current))
-        passed = max(temporal, rounding, coarse_round, trace_move) <= allowance
-        history.append(dict(start=elapsed, step=h, time_estimate=temporal, fine_rounding=rounding,
-                            coarse_rounding=coarse_round, trace_change=float(trace_move),
-                            allowance=allowance, accepted=bool(passed)))
-        if passed:
-            current, elapsed, accepted = fine, dt if h == remaining else elapsed + h, accepted + 1
-            if elapsed >= dt:
-                break
-            h *= 2
-        else:
-            h /= 2
-            if h <= np.finfo(float).eps * dt:
-                break
-    return current, dict(status="reached" if elapsed >= dt else "physical_budget_exhausted",
-                         elapsed=elapsed, accepted_steps=accepted, attempts=len(history),
-                         trace_error=float(abs(mpo.trace(current) - 1.)), history=history)
+from .davidson_mpo import davidson_step_mpo, davidson_witness_mpo
 
 
 @dataclass(frozen=True)
 class MPOCheckpoint:
     time: float
-    density: object
     root: object
     witness: object
 
 
-def davidson_interval(checkpoint, rhs_mpo, dt, chi, *, physical_options=None, solver_options=None,
-                      corrections=3, witness_updates=4, density_tolerance=1e-5,
-                      witness_tolerance=1e-5):
-    """Advance density, root and witness together or return the input checkpoint.
+def finite_chain_opening(model, *, rank_rtol=1e-12):
+    """Adapt the shared small-chain rank detector and finite-channel witness update."""
+    from .rank_opening import confirm_opening, opening_probe, opening_step
 
-    Acceptance uses the independent physical path and the endpoint density
-    defect. The witness tolerance labels the positivity diagnostic only.
+    def opening(checkpoint, rhs_mpo, dt, chi, stage, stage_time):
+        start = stage_time == checkpoint.time
+        probe = opening_probe(model, stage, dt=dt if start else dt/2, rank_rtol=rank_rtol)
+        if not probe["trigger"]:
+            return None
+        confirmation = confirm_opening(model, checkpoint.root, dt, rank_rtol=rank_rtol)
+        if not confirmation["confirmed"]:
+            return None
+        root, witness, audit = opening_step(model, checkpoint.root, checkpoint.witness, dt, chi,
+                                            probe=probe if start else None, rank_rtol=rank_rtol)
+        audit.update(detected_at="start" if start else "midpoint", confirmation=confirmation)
+        return root, witness, audit
+    return opening
+
+
+class _OpeningDetected(Exception):
+    def __init__(self, result):
+        self.result = result
+
+
+def _mpo_interval(checkpoint, rhs_mpo, dt, chi, opening, witness_tolerance, solve_step, fit_witness):
+    if (not np.isfinite([checkpoint.time, dt, witness_tolerance]).all() or dt <= 0
+            or witness_tolerance < 0 or int(chi) != chi or chi < 1):
+        raise ValueError("Invalid checkpoint, time step, bond or witness tolerance")
+    if checkpoint.root.n != checkpoint.witness.n:
+        raise ValueError("Root and witness lengths differ")
+
+    def probe(elapsed, stage):
+        replacement = opening(checkpoint, rhs_mpo, dt, chi, stage, checkpoint.time + elapsed)
+        if replacement is not None:
+            raise _OpeningDetected(replacement)
+
+    try:
+        x, solves = solve_step(probe if opening is not None else None)
+    except _OpeningDetected as transition:
+        x, h, diagnostics = transition.result
+        return MPOCheckpoint(checkpoint.time + dt, x, h), dict(status="opening", opening=diagnostics)
+    if any(s["status"] != "converged" for s in solves):
+        return checkpoint, dict(status="force_unresolved", force=solves)
+    h, witness = fit_witness(x)
+    return MPOCheckpoint(checkpoint.time + dt, x, h), dict(
+        status="accepted", force=solves, witness=witness,
+        positivity_within_tolerance=bool(witness["witness_distance"] <= witness_tolerance))
+
+
+def davidson_interval(checkpoint, rhs_mpo, dt, chi, *, solver_options=None, witness_updates=4,
+                      witness_tolerance=1e-5, opening=None):
+    """Advance with the two Davidson force stages and an independent witness fit.
+
+    An optional opening(checkpoint, rhs_mpo, dt, chi, stage_root, stage_time)
+    callback may replace the whole interval from the original checkpoint.
+    An unresolved smooth force retains the incoming checkpoint.
     """
-    if (not np.isfinite([checkpoint.time, density_tolerance, witness_tolerance]).all()
-            or min(density_tolerance, witness_tolerance) < 0):
-        raise ValueError("Invalid checkpoint time or endpoint accuracy limits")
-    target, audit = advance_density_mpo(checkpoint.density, rhs_mpo, dt, **(physical_options or {}))
-    info = dict(status=audit["status"], physical=audit)
-    if audit["status"] != "reached":
-        return checkpoint, info
     opts = solver_options or {}
-    x, predictor = davidson_step_mpo(checkpoint.root, rhs_mpo, dt, chi, target,
-                                     corrections=corrections, **opts)
-    h, witness = davidson_witness_mpo(x, checkpoint.witness, chi, updates=witness_updates, **opts)
-    info.update(predictor=predictor, witness=witness,
-                positivity_within_tolerance=bool(witness["witness_distance"] <= witness_tolerance))
-    if predictor["density_residuals"][-1] <= density_tolerance:
-        info["status"] = "accepted"
-        return MPOCheckpoint(checkpoint.time + dt, target, x, h), info
-    info["status"] = "endpoint_unresolved"
-    return checkpoint, info
+
+    def solve(before):
+        x, step = davidson_step_mpo(checkpoint.root, rhs_mpo, dt, chi, before_stage=before, **opts)
+        return x, step["solves"]
+
+    def fit(x):
+        return davidson_witness_mpo(x, checkpoint.witness, chi, updates=witness_updates, **opts)
+
+    return _mpo_interval(checkpoint, rhs_mpo, dt, chi, opening, witness_tolerance, solve, fit)
+
+
+def projected_interval(checkpoint, rhs_mpo, dt, chi, *, rtol=1e-7, maxiter=100, witness_updates=3,
+                       witness_tolerance=1e-5, opening=None):
+    """Unpreconditioned MPO evolution with both projected equations and an optional event provider.
+
+    The opening provider has the same signature as for davidson_interval.
+    On a smooth segment the projected residual controls acceptance. Each
+    force audit also records the residual outside the tangent space.
+    """
+    from .evolution import projected_midpoint
+    from .projected import projected_witness
+
+    def solve(before):
+        return projected_midpoint(checkpoint.root, rhs_mpo, dt, chi, rtol=rtol, maxiter=maxiter,
+                                  before_stage=before)
+
+    def fit(x):
+        return projected_witness(x, checkpoint.witness, chi, rtol=rtol, maxiter=maxiter,
+                                 max_newton=witness_updates)
+
+    return _mpo_interval(checkpoint, rhs_mpo, dt, chi, opening, witness_tolerance, solve, fit)

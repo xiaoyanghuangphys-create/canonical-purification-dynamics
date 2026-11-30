@@ -7,8 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from .benchmarks import get_model, score
-from .evolution import (advance_density, matrix, matrix_to_mpo, projected_midpoint,
-                        projected_witness, psd_root, retracted)
+from .evolution import Settings, advance_root, initial_pair, matrix, psd_root
 
 
 def control(options):
@@ -16,9 +15,9 @@ def control(options):
     model = get_model("s120", 4, None)
     chi, steps = 16, 48
     times = np.geomspace(.001, .5, steps+1)
-    seed = psd_root(advance_density(model, model.initial_density, times[0]))
-    x = retracted(matrix_to_mpo(seed, model.n), chi, True)
-    h = retracted(matrix_to_mpo(psd_root(seed), model.n), chi)
+    cfg = Settings("II", chi, rtol=rtol, maxiter=maxiter)
+    x, h = initial_pair(model, cfg)
+    x, h, preparation = advance_root(model, x, h, times[0], cfg)
     checkpoints = []
 
     def diagnostics(t, x, h):
@@ -43,15 +42,15 @@ def control(options):
             sample["force"] = force_info
             stages.append(sample)
 
-        x, _ = projected_midpoint(x, model.mpo_rhs, dt, chi, rtol=rtol,
-                                   maxiter=maxiter, on_stage=observe)
-        h, audit = projected_witness(x, h, chi, rtol=rtol, maxiter=maxiter, max_newton=3)
+        x, h, step = advance_root(model, x, h, dt, cfg, on_projected_stage=observe)
         end = diagnostics(times[i+1], x, h)
-        end["witness_status"] = audit["status"]
-        end["witness_force_status"] = [s["status"] for s in audit["linear_solves"]]
+        end["opening"] = step.get("opening")
+        audit = step["witness"]
+        end["witness_status"] = audit.get("status", "opening")
+        end["witness_force_status"] = [s["status"] for s in audit.get("linear_solves", [])]
         checkpoints.append(dict(stages=stages, endpoint=end))
     return dict(model="s120", method="II", n=4, chi=chi, steps=steps, start=.001, stop=.5,
-                maxiter=maxiter, rtol=rtol, witness_steps=3, checkpoints=checkpoints)
+                maxiter=maxiter, rtol=rtol, witness_steps=3, preparation=preparation, checkpoints=checkpoints)
 
 
 def main():

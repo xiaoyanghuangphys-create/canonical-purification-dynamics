@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from .benchmarks import score
-from .evolution import Settings, evolve, matrix, psd_root
+from .evolution import Settings, evolve, herm, matrix, psd_root
 from .swssb import SWSSBModel
 
 
@@ -27,6 +27,7 @@ def run(case):
     record_times = (0., 1., 2., 4., 6., 8.)
     samples = []
     force_flags = 0
+    openings = []
     max_solver_residual = 0.
     max_error = 0.
 
@@ -36,7 +37,7 @@ def run(case):
         max_error = max(max_error, s['cp_error'])
         if not np.any(np.isclose(t, record_times, rtol=0, atol=1e-12)):
             return
-        rho = x @ x.conj().T
+        rho = herm(x @ x)
         rho /= np.trace(rho).real
         delta = rho - model.stationary_density
         distance = np.linalg.norm(np.linalg.eigvalsh(delta), 1)
@@ -47,9 +48,11 @@ def run(case):
 
     def record(x, info):
         nonlocal force_flags, max_solver_residual
+        if "opening" in info:
+            openings.append(dict(time=info["time"], opening=info["opening"], detected_at=info["detected_at"],
+                                 confirmation=info["opening_checks"][-1]["confirmation"]))
         for audit in info['solves']:
             force_flags += int(audit.get('status', 'converged') != 'converged')
-            # Method A reports null forcing but no iterative solve residual.
             r = audit.get('projected_residual', audit.get('full_residual', 0.))
             max_solver_residual = max(max_solver_residual, r)
         measure(info['time'], matrix(x), info['witness'])
@@ -58,7 +61,7 @@ def run(case):
     evolve(model, np.linspace(0., stop, steps + 1), cfg, on_step=record)
     return dict(model='swssb_uniform_odd_start', n=model.n, method=method, alpha=alpha, chi=chi,
                 dt=stop/steps, stop=stop, steps=steps, rtol=cfg.rtol, maxiter=cfg.maxiter,
-                force_flags=force_flags, max_force_solver_relative_residual=max_solver_residual if method != 'A' else None,
+                force_flags=force_flags, max_force_solver_relative_residual=max_solver_residual, openings=openings,
                 max_cp_error=max_error, samples=samples)
 
 

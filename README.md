@@ -1,6 +1,6 @@
 # Canonical purification dynamics
 
-[**Davidson force refinement and tangent-projected Sylvester evolution**](transition_tdvp/README.md) compares both new algorithms with Method A across the SWSSB transition and two coherent-dissipation models. The study measures root-sign failures, CMI errors, and the effects of bond, step size, and solver budget.
+[**Root-only TDVP across three transition models**](transition_tdvp/README.md) compares the repository’s preconditioned Method A with Davidson-inspired linear force and witness solves and a tangent-projected Sylvester solver. The [rank-opening derivation](transition_tdvp/rank_opening.md) shows when the witness distinguishes the signs of a newly occupied mode. The experiments measure error in the canonical root, its square and the conditional mutual information.
 
 **[Factor versus positive-witness scaling study](factor_tdvp_accelerated/scaling_report.md)** —
 recovered Actions experiments, repeated comparisons at matched global error,

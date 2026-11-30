@@ -40,7 +40,7 @@ def representation_floor(root, n, chi):
 def score(model, t, x, chi):
     reference = model.reference(t)
     root = (model.reference_root(t) if hasattr(model, "reference_root") else psd_root(reference))
-    rho = x @ x.conj().T
+    rho = herm(x @ x)
     predicted, exact = model.observables(rho / np.trace(rho).real), model.observables(reference)
     errors = {w: abs(z - exact["cmi"][w]) for w, z in predicted["cmi"].items()}
     eig = np.linalg.eigvalsh(herm(x))
@@ -51,31 +51,36 @@ def score(model, t, x, chi):
 
 
 def run_case(model_name, method, n, chi, start, stop, steps, rtol=1e-7, maxiter=100,
-             witness_steps=3, corrections=3, alpha=None, precondition=True, bridge=True):
+             witness_steps=3, alpha=None, precondition=True, bridge=True):
     model = get_model(model_name, n, alpha)
-    cfg = Settings(method, chi, rtol, maxiter, witness_steps, corrections, precondition)
+    cfg = Settings(method, chi, rtol, maxiter, witness_steps, precondition)
     row = dict(model=model_name, n=n, alpha=alpha, start=start, stop=stop, steps=steps, **asdict(cfg))
-    # Serialize active settings. The baseline has no inner iterative force
-    # solver; only I uses endpoint force corrections or preconditioning.
-    row.update(bridge=bridge, precondition=bool(method == "I" and precondition),
-               corrections=corrections if method == "I" else 0,
+    row.update(bridge=bridge, precondition=method == "A" or (method == "I" and precondition),
+               preconditioner=("repository_product" if method == "A" else
+                               "davidson_jacobi" if method == "I" and precondition else "none"),
                witness_steps=witness_steps if method != "A" else 0)
     trace = []
     started = perf_counter()
+    def compact(solve):
+        return {k:v for k,v in solve.items() if k not in ("history", "residual_history")}
+
     def record(x, info):
-        # Report both the original solver flag and the independent root score.
-        stage = [{k: v for k,v in s.items() if k not in ("history",)} for s in info["solves"]]
-        witness = {k:v for k,v in info["witness"].items() if k != "linear_solves"}
-        entry = dict(time=info["time"], force=stage, witness=witness,
-                     endpoint_density_defects=info["correction_residuals"])
-        if "startup" in info:
-            entry.update(startup=info["startup"], null_forcing=info["null_forcing"])
+        witness = dict(info["witness"])
+        if "linear_solves" in witness:
+            witness["linear_solves"] = [compact(s) for s in witness["linear_solves"]]
+        entry = dict(time=info["time"], force=[compact(s) for s in info["solves"]],
+                     witness=witness)
+        for field in ("opening", "opening_checks", "null_forcing", "detected_at", "preparation"):
+            if field in info:
+                entry[field] = info[field]
         trace.append(entry)
     times = np.linspace(start, stop, steps + 1)
     x, _ = evolve(model, times, cfg, on_step=record, bridge=bridge)
     row["seconds"] = perf_counter()-started
     row.update(score(model, stop, matrix(x), chi))
     row.update(history=trace, endpoint_time=trace[-1]["time"], bond=x.bond_dimension(),
+               opening_events=sum("opening" in h for h in trace),
+               preparation_opening="opening" in trace[0].get("preparation",{}),
                inner_flags=sum(s.get("status","converged") != "converged" for h in trace for s in h["force"]),
                force_iterations=sum(s.get("iterations",0) for h in trace for s in h["force"]))
     return row
@@ -97,9 +102,8 @@ def grid(group):
             for steps in (2, 8):
                 add(model, 4, 16, .02, .04, steps)
             for tol, iterations in ((1e-5, 60), (1e-9, 240)):
-                add(model, 4, 16, .02, .04, 4, ("I","II"), rtol=tol, maxiter=iterations)
+                add(model, 4, 16, .02, .04, 4, ("A","I","II"), rtol=tol, maxiter=iterations)
             add(model, 4, 16, .02, .04, 4, ("I",), precondition=False)
-            add(model, 4, 16, .02, .04, 4, ("I",), corrections=0)
     elif group == "onset":
         for model in ("fermion", "s120"):
             for bridge in (False, True):
@@ -121,9 +125,8 @@ def grid(group):
         for steps in (2, 8):
             add("swssb", 6, 8, 0., 1., steps, alpha=.44)
         for tol, iterations in ((1e-5,60),(1e-9,240)):
-            add("swssb", 6, 8, 0., 1., 4, ("I","II"), alpha=.44, rtol=tol, maxiter=iterations)
+            add("swssb", 6, 8, 0., 1., 4, ("A","I","II"), alpha=.44, rtol=tol, maxiter=iterations)
         add("swssb", 6, 8, 0., 1., 4, ("I",), alpha=.44, precondition=False)
-        add("swssb", 6, 8, 0., 1., 4, ("I",), alpha=.44, corrections=0)
     else:
         raise ValueError("unknown grid")
     return cases

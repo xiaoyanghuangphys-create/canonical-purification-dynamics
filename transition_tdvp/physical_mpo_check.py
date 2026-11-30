@@ -1,4 +1,4 @@
-"""MPO-only SWSSB interval with an analytic one-walker reference on the ring."""
+"""Root-only MPO evolution of a single walker with independent Fourier scoring."""
 import argparse
 import json
 from pathlib import Path
@@ -32,24 +32,21 @@ def check(n=8, dt=.25):
     model = make_swssb(n, 0.)
     p = np.full(n, 1. / n)
     p[[0, -1]] += [-model.kick/n, model.kick/n]
-    initial = MPOCheckpoint(0., one_walker(p), one_walker(np.sqrt(p)), one_walker(p**.25))
-    # At alpha=0 the only noise on a single walker is a unit-rate hop to
-    # the preceding site. Its Fourier multiplier gives an independent score.
-    rates = np.exp(2j * np.pi * np.arange(n) / n) - 1
-    exact = np.fft.ifft(np.fft.fft(p) * np.exp(dt * rates)).real
-    physical = dict(bond=4, rtol=1e-8, max_trials=48)
+    initial = MPOCheckpoint(0., one_walker(np.sqrt(p)), one_walker(p**.25))
     solver = dict(work_bond=4, space=5, maxiter=30, rtol=1e-8)
-    final, audit = davidson_interval(initial, model.mpo_rhs, dt, 4, physical_options=physical,
-                                     solver_options=solver, density_tolerance=1e-7,
+    final, audit = davidson_interval(initial, model.mpo_rhs, dt, 4, solver_options=solver,
                                      witness_tolerance=1e-7)
     row = dict(model="swssb", alpha=0., kick=model.kick, n=n, dt=dt, status=audit["status"],
-               reached=final.time, physical_options=physical, solver_options=solver,
-               physical_attempts=audit["physical"]["history"], trace_error=audit["physical"]["trace_error"])
+               reached=final.time, solver_options=solver)
     if row["status"] == "accepted":
-        row.update(physical_target_error=tn.distance(final.density, one_walker(exact)),
-                   cp_error=tn.distance(final.root, one_walker(np.sqrt(exact))),
-                   density_residuals=audit["predictor"]["density_residuals"],
-                   force_status=[s["status"] for s in audit["predictor"]["solves"]],
+        # The single-walker oracle is evaluated only after advancing the root.
+        rates = np.exp(2j * np.pi * np.arange(n) / n) - 1
+        exact = np.fft.ifft(np.fft.fft(p) * np.exp(dt * rates)).real
+        row.update(cp_error=tn.distance(final.root, one_walker(np.sqrt(exact))),
+                   force_status=[s["status"] for s in audit["force"]],
+                   force_residuals=[s["full_residual"] for s in audit["force"]],
+                   force_iterations=[s["iterations"] for s in audit["force"]],
+                   witness_force_residuals=[s["full_residual"] for s in audit["witness"]["solves"]],
                    witness_distance=audit["witness"]["witness_distance"],
                    positivity_within_tolerance=audit["positivity_within_tolerance"])
     return row
