@@ -1,5 +1,8 @@
 # Does canonical-purification TDVP fail near a transition?
 
+[Matched S-PCG and projected-Galerkin transition study, finite-size tests and tensor-network results](spcg_galerkin_scaling/REPORT.md)
+
+
 The [adaptive stabilization study](adaptive_stabilized/REPORT.md) measures signed-root error with occupied-support truncation, a persistent positive witness and adaptive time stepping. It compares strict density-assisted certification with root-only accuracy and extends the SWSSB bond and information measurements through twelve sites. [Endpoint and path bond thresholds](adaptive_stabilized/results/scan/bonds.csv) · [General-method accuracy and failures](adaptive_stabilized/results/root_endpoints.csv)
 
 The [exact-solver and active-witness study](exact_solver_comparison/REPORT.md) calls the original PCG-plus-polar baseline below **A0**. On matched inputs, an accurate force amplified SWSSB parity leakage, while an underconverged force caused the large S120 root error. The study also measures how much a root-only witness repair and a separately propagated physical-density corrector each change the result. [Final errors for 215 trajectories](exact_solver_comparison/results/endpoints.csv)
