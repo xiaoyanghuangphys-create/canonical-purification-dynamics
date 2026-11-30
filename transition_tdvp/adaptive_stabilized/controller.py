@@ -302,8 +302,9 @@ def force(model,stage,h,cfg,structure,tol):
     return k,evidence
 
 
-def _interval(model,cp,width,cfg,structure,tol,prepare=False):
+def _interval(model,cp,width,cfg,structure,tol,prepare=False,*,stage_force=None):
     """One trial, leaving the complete incoming checkpoint untouched."""
+    stage_force = force if stage_force is None else stage_force
     x,h=cp.x,cp.h
     a=matrix(x)
     path=dict(start=cp.time,width=width,stages=[],opening_checks=[],opening=False,
@@ -343,7 +344,7 @@ def _interval(model,cp,width,cfg,structure,tol,prepare=False):
             path["reasons"].append("preparation_has_no_confirmed_opening")
             return cp,path,None
         length=width/2 if stage_index==0 else width
-        k,fa=force(model,trial,length,cfg,structure,tol)
+        k,fa=stage_force(model,trial,length,cfg,structure,tol)
         stage=dict(time=ktime,force=fa)
         path["stages"].append(stage)
         if not fa["reliable"]:
@@ -405,7 +406,7 @@ def _comparison(full,fine,paths,structure,bond_changed):
                 estimate=delta if nonsmooth else delta/3)
 
 
-def evolve(model,observation_times,config):
+def evolve(model,observation_times,config,*,stage_force=None):
     """Yield (record, accepted checkpoint), including each rejected attempt.
 
     No reference accessor is accepted. Event callbacks and scores belong in the
@@ -449,14 +450,14 @@ def evolve(model,observation_times,config):
             estimates=0.
             attempts+=1
             try:
-                full,p,raw_before=_interval(model,base,width,cfg,structure,tol,prepare)
+                full,p,raw_before=_interval(model,base,width,cfg,structure,tol,prepare,stage_force=stage_force)
                 paths.append(p)
                 reasons.extend(p["reasons"])
                 selected=full
                 if cfg.adaptive and not reasons and not prepare:
                     fine=base
                     for _ in range(2):
-                        fine,q,raw_before=_interval(model,fine,width/2,cfg,structure,tol)
+                        fine,q,raw_before=_interval(model,fine,width/2,cfg,structure,tol,stage_force=stage_force)
                         paths.append(q)
                         reasons.extend(q["reasons"])
                         if reasons:
