@@ -1,6 +1,5 @@
 """Print the main report's matched-observation tables from archived records."""
-from .experiments import design,summarize
-from .plot_accuracy import primary
+from .experiments import design,summarize,historical_case
 from ..exact_solver_comparison.summary import read
 
 
@@ -26,7 +25,7 @@ def report_table():
                 "fermion_gal":"S-Galerkin"}
         for arm in (*old,*new):
             if arm in old:
-                rows=read(primary(model,arm))
+                rows=read(historical_case(model,arm))
                 m=rows[-1]["metrics"]
                 peak=max(r["metrics"]["cp_error"] for r in rows)
                 counts=f"{len(rows)-1} / 0"

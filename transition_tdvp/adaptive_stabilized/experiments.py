@@ -14,6 +14,7 @@ from factor_tdvp.tangent_solver import matrix
 from ..benchmarks import get_model
 from ..swssb_relaxation import UniformOddStart
 from ..exact_solver_comparison.diagnostics import Scorer
+from ..exact_solver_comparison.trajectory import Case
 
 OUT = Path(__file__).with_name("results")
 LOGS = OUT / "root_trials"
@@ -39,6 +40,12 @@ class Experiment:
         if self.model=="swssb":
             return UniformOddStart(self.n,self.alpha)
         return get_model(self.model, self.n, self.alpha)
+
+
+def historical_case(model,arm):
+    if model=="swssb":
+        return Case(model,arm,6,4,40,8.,alpha=.44)
+    return Case(model,arm,4,16,48,.5,start=.001)
 
 
 def design():

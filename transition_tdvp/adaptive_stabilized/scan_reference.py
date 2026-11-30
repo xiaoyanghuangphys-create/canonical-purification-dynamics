@@ -98,10 +98,14 @@ def write_references():
                 for prep, times in reference_sets:
                     trajectory = (steady,) if prep == "stationary" else populations(n,alpha,prep,times)
                     for t,p in zip(times,trajectory):
+                        root=np.sqrt(np.maximum(p,0.))
+                        retained=root[root>1e-12*root.max()]
                         row=dict(n=n,alpha=alpha,preparation=prep,time=t,
+                                 diagonal_force_min_retained=float(2*retained.min()),
+                                 diagonal_force_condition=float(retained.max()/retained.min()),
                                  distance_stationary_l1=float(np.linalg.norm(p-steady,1)),
                                  normalization=float(p.sum()), min_population=float(p.min()),
-                                 **profiles(p,n), **representation(np.sqrt(np.maximum(p,0.)),n))
+                                 **profiles(p,n), **representation(root,n))
                         out.write(json.dumps(row,allow_nan=False)+"\n")
     # Independent full-space check validates radius, time and orbit multiplicities.
     checks=[]

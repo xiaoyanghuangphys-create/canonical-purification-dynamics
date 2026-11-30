@@ -4,17 +4,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from .experiments import design, load_case, OUT
-from ..exact_solver_comparison.trajectory import Case
+from .experiments import design, load_case, historical_case, OUT
 from ..exact_solver_comparison.summary import read
 
 COLORS=("#155f78","#cc6326","#764a93","#32804b")
 CASES={c.name:c for c in design()}
-
-
-def primary(model,arm):
-    if model=="swssb": return Case(model,arm,6,4,40,8.,alpha=.44)
-    return Case(model,arm,4,16,48,.5,start=.001)
 
 
 def axis_style(ax):
@@ -38,7 +32,7 @@ def accuracy():
     fig,axes=plt.subplots(2,3,figsize=(12,6.3),layout="constrained",sharex="col")
     for j,(model,old,new) in enumerate([("swssb","I","sw_pcg"),("s120","II","s120_pcg"),
                                         ("fermion","A0","fermion_pcg")]):
-        previous=read(primary(model,old))
+        previous=read(historical_case(model,old))
         for i,(metric,title) in enumerate([("cp_error","Signed root error"),("density_trace_error","Density trace norm error")]):
             ax=axes[i,j]
             series(ax,previous,metric,old+" fixed",COLORS[1],"--")
@@ -66,7 +60,7 @@ def interventions():
     ax.set(xlabel="Time",ylabel="Even-sector weight",title="SWSSB · fixed Davidson predictor")
     ax.legend(frameon=False)
     ax=grid[0,1]
-    rows=read(primary("s120","II"))
+    rows=read(historical_case("s120","II"))
     for metric,label,color in [("cp_error","Signed root",COLORS[1]),("abs_error","Absolute root",COLORS[0]),("negative_norm","Negative part",COLORS[2])]:
         series(ax,rows,metric,label,color)
     ax.set(xlim=(.04,.15),xlabel="Time",title="S120 · onset of signed-root error")
@@ -82,7 +76,7 @@ def interventions():
            title="Same-input force refinement")
     ax.legend(frameon=False,fontsize=8)
     ax=grid[1,1]
-    guarded=read(primary("s120","II-active"))
+    guarded=read(historical_case("s120","II-active"))
     for metric,label,color in [("witness_distance","Witness distance",COLORS[2]),("negative_norm","Negative part",COLORS[1])]:
         series(ax,guarded,metric,label,color)
     repairs=[r for r in guarded if r.get("witness_fit",{}).get("repair_accepted")]

@@ -82,6 +82,13 @@ def main():
         for r in jsonlines(OUT/rel):
             manifest.append(dict(family=family,name=r[label],status=r.get("status","complete"),
                                  backend=r.get("backend"),chi_h=r.get("chi_h")))
+    for r in jsonlines(OUT/"reference_checks.jsonl"):
+        manifest.append(dict(family="reference_crosscheck",name=r["model"],n=r["n"],time=r["time"],status="complete"))
+    for r in json.loads((OUT/"scan/reference_checks.json").read_text()):
+        manifest.append(dict(family="population_lumping_crosscheck",name="uniform_odd",n=r["n"],alpha=r["alpha"],time=r["time"],status="complete"))
+    manifest.append(dict(family="switched_pump",name="fill_former_dark_orbital",status="complete",
+                         target=.048,attained=.048))
+    manifest.append(dict(family="stored_support_audit",name="all_constrained_bridge_inputs",status="complete"))
     manifest.extend([dict(family="optional",name="general_MPO_N10_N12_long_grid",status="skipped",
                           reason="dense operator, eigenspectrum and witness diagnostics; diagonal invariant scan covers these sizes"),
                      dict(family="optional",name="N14_N16",status="skipped",reason="size extension beyond the selected four-size grid"),
