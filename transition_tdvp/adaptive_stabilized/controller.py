@@ -302,9 +302,10 @@ def force(model,stage,h,cfg,structure,tol):
     return k,evidence
 
 
-def _interval(model,cp,width,cfg,structure,tol,prepare=False,*,stage_force=None):
+def _interval(model,cp,width,cfg,structure,tol,prepare=False,*,stage_force=None,finish=None,rank_probe=None):
     """One trial, leaving the complete incoming checkpoint untouched."""
     stage_force = force if stage_force is None else stage_force
+    rank_probe = opening_probe if rank_probe is None else rank_probe
     x,h=cp.x,cp.h
     a=matrix(x)
     path=dict(start=cp.time,width=width,stages=[],opening_checks=[],opening=False,
@@ -312,7 +313,7 @@ def _interval(model,cp,width,cfg,structure,tol,prepare=False,*,stage_force=None)
     trial=x
     for stage_index in range(2):
         ktime=cp.time+stage_index*width/2
-        probe=opening_probe(model,trial,dt=width/(1+stage_index)) if cfg.bridge else None
+        probe=rank_probe(model,trial,dt=width/(1+stage_index)) if cfg.bridge else None
         if probe is not None:
             check=dict(stage=stage_index,**probe)
             path["opening_checks"].append(check)
@@ -325,15 +326,15 @@ def _interval(model,cp,width,cfg,structure,tol,prepare=False,*,stage_force=None)
                     opened,seed,event=opening_step(model,x,h,width,fullbond,probe=probe if stage_index==0 else None)
                     raw=matrix(opened)
                     out,ret=structure.retract(raw,cp.chi_x,"hermitian")
-                    factor=structure.store(matrix(seed),cp.chi_h)
+                    factor=structure.store(matrix(seed),cp.chi_h) if seed is not None else None
+                    hf=matrix(factor) if factor is not None else None
                     path.update(opening=True,opening_stage=stage_index,event=event,
                                 retraction=ret,root_truncation=ret["truncation"],
                                 raw_negative=negativity(raw),post_opening_negative=ret["negative_norm"],
-                                witness_distance=norm(matrix(out)-matrix(factor)@matrix(factor).conj().T))
+                                witness_distance=norm(matrix(out)-hf@hf.conj().T) if hf is not None else None)
                     if ret["support_defect"]>1e-10:
                         path["reasons"].append("unresolved_opening_support")
-                    hf=matrix(factor)
-                    factor_defect=norm(hf-structure.project(hf))
+                    factor_defect=norm(hf-structure.project(hf)) if hf is not None else 0.
                     if factor_defect>1e-10:
                         path["opening_factor_support_defect"]=factor_defect
                         path["reasons"].append("unresolved_opening_factor_support")
@@ -359,6 +360,12 @@ def _interval(model,cp,width,cfg,structure,tol,prepare=False,*,stage_force=None)
         if stage_index==0 and cfg.mode=="active" and ret["negative_norm"]>max(1e-12,.1*tol):
             path["reasons"].append("negative_midpoint")
             return cp,path,None
+    finalize=_finish_interval if finish is None else finish
+    return finalize(cp,width,cfg,structure,tol,trial,path)
+
+
+def _finish_interval(cp,width,cfg,structure,tol,trial,path):
+    h=cp.h
     raw=matrix(trial)
     root,factor,fit=fit_guard(raw,matrix(h),cp.chi_x,cp.chi_h,tol=tol,solver=cfg.witness_solver,
                               mode=cfg.mode,restart=cfg.restart,policy=cfg.policy,
