@@ -243,7 +243,7 @@ def _real_basis(conjugate):
     return basis
 
 
-def odd_operator_retract(x,chi,*,normalize=True):
+def odd_operator_retract(x,chi,*,normalize=True,real_basis=_real_basis):
     """Hermitian TT-SVD of P_odd X P_odd, retaining allowed coherences at bond chi.
 
     Bra and ket prefix parities are separate virtual charges. Adjoint maps
@@ -284,8 +284,8 @@ def odd_operator_retract(x,chi,*,normalize=True):
                 u,s,_=np.linalg.svd(part,full_matrices=False)
                 pairs=[(weight,rows,u[:,i]) for i,weight in enumerate(s)]
             else:
-                left_basis=_real_basis(np.searchsorted(rows,row_swap[rows]))
-                right_basis=_real_basis(np.searchsorted(cols,col_swap[cols]))
+                left_basis=real_basis(np.searchsorted(rows,row_swap[rows]))
+                right_basis=real_basis(np.searchsorted(cols,col_swap[cols]))
                 real_data=(left_basis.conj().T@part@right_basis.conj()).real
                 u,s,_=np.linalg.svd(real_data,full_matrices=False)
                 fixed=left_basis@u
