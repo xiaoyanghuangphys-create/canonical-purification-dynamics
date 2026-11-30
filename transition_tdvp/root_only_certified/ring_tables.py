@@ -21,7 +21,7 @@ def main():
     bonds=pd.read_csv(R/"ring_thresholds.csv");frozen=pd.read_csv(R/"ring_frozen.csv")
     checks=pd.read_csv(R/"ring_certificate_checks.csv")
     parts=["# Ring numerical tables",
-        f"The archive contains {len(cases)} runs including {sum(cases.status=='completed')} completions, with {int(cases.stage_evaluations.sum())} numerical force evaluations. Timings measure the concurrent machine and include setup. Bounds use the arithmetic conditions in the main report. Blank entries have no available measurement.",
+        f"The archive contains {len(cases)} runs including {sum(cases.status=='completed')} completions, with {int(cases.new_force_evaluations.sum())} numerical force evaluations after counting shared continuation prefixes once. Timings measure the concurrent machine and include setup. Bounds use the arithmetic conditions in the main report. Blank entries have no available measurement.",
         "## T=8 at the transition reference rate",
         "The following values are the smallest actually tested caps within the product-metric, charge-resolved midpoint runs. The refined column requires independently scored passing runs at two time steps, with change at most one fifth of the target. Force and work caps are recorded for each pair in the CSV. The necessary single-cut rank comes from an independent exact finite-ring reference. The reference-only entries extend beyond dynamic validation."]
     z=bonds.query("alpha==.44 and t==8 and epsilon==.001 and metric=='endpoint'").sort_values(["n","arm"])

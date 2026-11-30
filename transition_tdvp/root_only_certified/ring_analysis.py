@@ -54,6 +54,8 @@ def collect():
         accepted=[r for r in run if "checkpoint" in r]
         attempts=[r for r in run if r["kind"]=="attempt"]
         stages=[s for r in attempts for s in r["stages"]]
+        resumed=next((i+1 for i,r in enumerate(run) if r["kind"]=="resumed"),0)
+        new_force_evaluations=sum(len(r["stages"]) for r in run[resumed:] if r["kind"]=="attempt")
         key=dict(name=folder.name,n=c.n,alpha=c.alpha,arm=c.arm,chi=c.chi,prep=c.prep,
                  metric=c.metric,warm=c.warm,guard=c.guard,adaptive=c.adaptive,mesh=c.mesh,h=c.h,
                  T=c.T,work=c.work,max_work=c.max_work,rtol=c.rtol)
@@ -75,12 +77,12 @@ def collect():
         latest=ss.get(round(stop["t"],8),{});upper=cc.get(round(stop["t"],8),{}).get("cp",stop.get("cp_upper"))
         p=[r["cp"] for r in series if r.get("cp") is not None]
         rec=dict(**key,status=stop["kind"],attained=stop["t"],reason=stop.get("reason"),
-            achieved_endpoint=latest.get("cp"),peak_observations=max(p,default=None),peak_every_stored=max(all_cp,default=None),
+            achieved_endpoint=latest.get("cp"),target_endpoint_cp=latest.get("cp") if stop["kind"]=="completed" else None,peak_observations=max(p,default=None),peak_every_stored=max(all_cp,default=None),
             initial_cp=ss.get(0.,{}).get("cp"),final_cp_certificate=upper,
             reference_lower=latest.get("cp_lower"),reference_upper=latest.get("cp_upper"),
             achieved_max_bond=max(r["root_bond"] for r in accepted),factor_bond=0,
             peak_work_bond=max((s["work_bond"] for s in stages),default=0),
-            stage_evaluations=len(stages),iterations=sum(s["iterations"] for s in stages),
+            stage_evaluations=len(stages),new_force_evaluations=new_force_evaluations,iterations=sum(s["iterations"] for s in stages),
             retries=sum(s.get("work_retry",False) for s in stages),accepted_steps=sum(r["accepted"] for r in attempts),
             rejected_steps=sum(not r["accepted"] for r in attempts),
             numerical_seconds=run[-1]["seconds"],worker_peak_rss_mib=run[-1]["rss_mib"],
