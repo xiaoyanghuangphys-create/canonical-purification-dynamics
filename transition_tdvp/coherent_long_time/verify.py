@@ -41,6 +41,8 @@ def verify_moment_exports():
     )
     for row in index:
         path = folder / row["file"]
+        passed = Decimal(row["signed_upper"]) <= Decimal(row["target"])
+        check(row["target_met"] == str(passed), f"accuracy status in {path.name}")
         check(digest(path) == row["sha256"], path.name)
         cores = load(path)
         check(len(cores) == int(row["n"]), f"site count in {path.name}")

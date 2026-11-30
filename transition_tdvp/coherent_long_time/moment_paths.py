@@ -22,6 +22,7 @@ def physical(steps, n, target, order, output, taylor_degree=None):
         root = taylor_readout(state, cm, taylor_degree)
     cores, upper, rounding = save(output, root)
     stationary = identity_lower(cm)
+    reported_upper = outward_decimal(upper, 14)
     return dict(
         n=n,
         time=str(state.time),
@@ -32,7 +33,9 @@ def physical(steps, n, target, order, output, taylor_degree=None):
         actual_bond=max(z.shape[-1] for z in cores),
         full_spatial_mpo_sites=len(cores),
         unique_bytes=sum(a.nbytes for a in {id(z): z for z in cores}.values()),
-        signed_upper=outward_decimal(upper, 14),
+        signed_upper=reported_upper,
+        target=target,
+        target_met=F(reported_upper) <= F(str(target)),
         arithmetic_allowance=outward_decimal(rounding, 18),
         stationary_lower=F((stationary * 10**12).__floor__(), 10**12).__float__(),
         all_future_mathematical_upper=outward_decimal(root.bound, 14)

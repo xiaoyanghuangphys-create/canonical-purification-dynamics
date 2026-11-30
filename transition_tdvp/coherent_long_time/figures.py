@@ -78,37 +78,50 @@ def main():
         xlabel="physical sites",
         ylabel="sufficient time for error ≤ 0.0001",
     )
-    samples = csvrows("moment_paths.csv")
-    for t, color in ((2.0, "#30618a"), (1.5, "#b16733")):
-        z = sorted(
-            (
-                r
-                for r in samples
-                if float(Fraction(r["time"])) == t and "adaptive" in r["file"]
-            ),
-            key=lambda z: int(z["n"]),
-        )
-        if not z:
-            continue
-        ns = [int(r["n"]) for r in z]
-        ax[2].loglog(
-            ns,
-            [float(r["signed_upper"]) for r in z],
-            "o-",
-            c=color,
-            label=f"stored root, t={t:g}",
-        )
-        ax[2].loglog(
-            ns,
-            [float(r["stationary_lower"]) for r in z],
-            "^--",
-            c=color,
-            label=f"stationary lower, t={t:g}",
-        )
+    grid = sorted(
+        (
+            row
+            for row in csvrows("moment_grid.csv")
+            if int(row["n"]) == 4096 and float(row["t"]) <= 2.5
+        ),
+        key=lambda row: float(row["t"]),
+    )
+    ax[2].semilogy(
+        [float(row["t"]) for row in grid],
+        [float(row["upper"]) for row in grid],
+        "o-",
+        color="#30618a",
+        label="polynomial upper",
+    )
+    separated = [row for row in grid if float(row["stationary_lower"]) > 0]
+    ax[2].semilogy(
+        [float(row["t"]) for row in separated],
+        [float(row["stationary_lower"]) for row in separated],
+        "^--",
+        color="#b16733",
+        label="stationary lower",
+    )
+    archives = [
+        row
+        for row in csvrows("moment_paths.csv")
+        if int(row["n"]) == 4096
+        and "adaptive" in row["file"]
+        and float(Fraction(row["time"])) <= 2.5
+    ]
+    ax[2].semilogy(
+        [float(Fraction(row["time"])) for row in archives],
+        [float(row["signed_upper"]) for row in archives],
+        "s",
+        fillstyle="none",
+        ms=9,
+        color="#242424",
+        label="stored MPO upper",
+    )
+    ax[2].axhline(0.0001, color="#777", ls=":", label="target 0.0001")
     ax[2].set(
-        title="S120 away from equilibrium",
-        xlabel="physical sites",
-        ylabel="certified signed-root distance",
+        title="S120 at 4,096 sites",
+        xlabel="physical time",
+        ylabel="signed-root distance bound",
     )
     for a in ax:
         a.grid(alpha=0.2)

@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+**[Long-time fermion pump and S120 spin dynamics](transition_tdvp/coherent_long_time/REPORT.md)** includes loadable spatial roots, signed-error bounds on 4,096 sites, and physical-site Galerkin TDVP continuations through time 32. The report gives successful sizes and opening times alongside the early-time cases that exceeded the error target.
+
 [**Root-only TDVP across three transition models**](transition_tdvp/README.md) compares the repository’s preconditioned Method A with Davidson-inspired linear force and witness solves and a tangent-projected Sylvester solver. The [rank-opening derivation](transition_tdvp/rank_opening.md) shows when the witness distinguishes the signs of a newly occupied mode. The experiments measure error in the canonical root, its square and the conditional mutual information.
 
 **[Factor versus positive-witness scaling study](factor_tdvp_accelerated/scaling_report.md)** —
