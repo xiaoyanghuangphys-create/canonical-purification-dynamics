@@ -38,7 +38,7 @@ def table(rows):
                 entries.append(entry)
     keys="file model n alpha cap time input_arm provenance metric target status fallback budget iterations relative_used_velocity_error relative_true_residual".split()
     with (OUT/"matched_force_accuracy.csv").open("w") as f:
-        w=csv.DictWriter(f,keys);w.writeheader();w.writerows(entries)
+        w=csv.DictWriter(f,keys,lineterminator="\n");w.writeheader();w.writerows(entries)
 
 
 def plots(rows):

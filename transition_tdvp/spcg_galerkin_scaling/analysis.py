@@ -18,7 +18,7 @@ def write_csv(path,rows):
     fields=list(dict.fromkeys(k for row in rows for k in row))
     open_file=gzip.open if path.suffix==".gz" else open
     with open_file(path,"wt",newline="") as f:
-        w=csv.DictWriter(f,fieldnames=fields)
+        w=csv.DictWriter(f,fieldnames=fields,lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 

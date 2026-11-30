@@ -5,6 +5,8 @@ import gzip
 import json
 from pathlib import Path
 from time import perf_counter
+from hashlib import sha256
+from tempfile import NamedTemporaryFile
 import numpy as np
 from factor_tdvp.tangent_solver import tn, matrix_to_mpo, matrix
 from ..swssb import make_swssb
@@ -78,16 +80,25 @@ def run(name,n,arm,chi,step,steps,adaptive,alpha=.44,seed_time=.001,work=12,chi_
     if local_tol!=1e-4:ident+=f"_ltol{local_tol:g}"
     if max_attempts!=1000:ident+=f"_lim{max_attempts}"
     if name=="swssb" and reference_bond!=12:ident+=f"_ref{reference_bond}"
-    out=dest/(ident+".jsonl.gz")
+    identity=dict(options=asdict(cfg),grid=grid,model=name,n=n,alpha=alpha,legacy_guard=legacy_guard,
+                  dark_pcg=dark_pcg,refresh_seed=refresh_seed,reference_bond=reference_bond)
+    suffix=sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()[:10]
+    out=dest/(ident+"_"+suffix+".jsonl.gz")
     start=perf_counter()
     numerical_t=0.
     held=[]
-    for rec,st in evolve(model,pair,grid,supp,cfg):
-        now=perf_counter()
-        numerical_t+=now-start
-        rec.update(numerical_seconds=numerical_t,x_bond=st.x.bond_dimension(),h_bond=st.h.bond_dimension())
-        held.append((rec,st))
-        start=perf_counter()
+    # Preserve all finished attempts on an interrupted run. The partial log
+    # records attained time during both numerical evolution and offline scoring.
+    with NamedTemporaryFile("w",dir=dest,prefix=out.stem+".",suffix=".partial",delete=False) as journal:
+        journal.write(json.dumps(dict(kind="configuration",**identity))+"\n")
+        for rec,st in evolve(model,pair,grid,supp,cfg):
+            now=perf_counter()
+            numerical_t+=now-start
+            rec.update(numerical_seconds=numerical_t,x_bond=st.x.bond_dimension(),h_bond=st.h.bond_dimension())
+            held.append((rec,st))
+            journal.write(json.dumps(rec,allow_nan=False,default=encode)+"\n")
+            journal.flush()
+            start=perf_counter()
     observed=[(rec,st) for rec,st in held if rec["kind"] in ("initial","accepted")]
     times=[st.t for _,st in observed]
     obs_start=perf_counter()
@@ -114,8 +125,11 @@ def run(name,n,arm,chi,step,steps,adaptive,alpha=.44,seed_time=.001,work=12,chi_
                         "Gaussian Givens MPO" if name=="fermion" else "S125 MPO and offline dense square root",
               dense_evolution=False,dense_startup=name!="swssb",
               legacy_guard=legacy_guard,dark_pcg=dark_pcg,refresh_seed=refresh_seed,completed=last==grid[-1],numerical_seconds=numerical_t,scoring_seconds=perf_counter()-obs_start)
-    with gzip.open(out,"wt") as f:
+    packed=Path(journal.name+".gz")
+    with gzip.open(packed,"wt") as f:
         for row in [meta]+[rec for rec,_ in held]:f.write(json.dumps(row,allow_nan=False,default=encode)+"\n")
+    packed.replace(out)
+    Path(journal.name).unlink()
     last=observed[-1][0]
     print(ident,meta["completed"],last["time"],last["metrics"],round(numerical_t,2),flush=True)
     return out

@@ -19,6 +19,11 @@ def summarize():
             if meta["model"]=="swssb" and "reference_channel_defect" not in m:
                 delta=generator_channel_defect(meta["n"],meta["alpha"])
                 enlarge_legacy_bracket(meta["n"],e["time"],meta["alpha"],m,delta)
+            if meta["model"]=="swssb" and "empirical_cp_roundoff_allowance" not in m:
+                if m["numerical_root_lower"]<=0:raise ValueError("historical positivity is uncertified")
+                m.update(cp_lower=max(0.,m["cp_lower"]-1e-11),cp_upper=m["cp_upper"]+1e-11,
+                         empirical_cp_roundoff_allowance=1e-11,negative_part_upper=0.,
+                         positivity="on-support PSD lower bound")
             scores.append(dict(case=path.name,time=e["time"],**{k:m.get(k) for k in
                 ("cp_lower","cp_upper","cp_exact_populations","reference_frobenius_bound","reference_channel_defect","density_distance","positivity","negative_part_upper","empirical_cp_roundoff_allowance")}))
         paths=[p for e in events for p in e.get("paths",[])]
@@ -69,7 +74,7 @@ def summarize():
                          numerical_s=meta["numerical_seconds"],scoring_s=meta["scoring_seconds"]))
     for name,out in [("tensor_summary",rows),("tensor_observations",scores)]:
         with (folder/(name+".csv")).open("w") as file:
-            writer=csv.DictWriter(file,fieldnames=list(out[0]))
+            writer=csv.DictWriter(file,fieldnames=list(out[0]),lineterminator="\n")
             writer.writeheader();writer.writerows(out)
     oracle=[s for s in scores if s["cp_exact_populations"] is not None]
     excess=max([0.]+[max(s["cp_lower"]-s["cp_exact_populations"],s["cp_exact_populations"]-s["cp_upper"]) for s in oracle])

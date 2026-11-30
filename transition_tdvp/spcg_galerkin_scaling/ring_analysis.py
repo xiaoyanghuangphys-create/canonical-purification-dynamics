@@ -24,7 +24,7 @@ def write_csv(path,rows):
     opener=gzip.open if path.suffix==".gz" else open
     tmp=path.with_name(path.name+f".{os.getpid()}.partial")
     with opener(tmp,"wt",newline="") as f:
-        w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+        w=csv.DictWriter(f,fieldnames=fields,lineterminator="\n");w.writeheader();w.writerows(rows)
     os.replace(tmp,path)
 
 
