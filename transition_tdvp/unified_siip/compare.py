@@ -277,7 +277,7 @@ def plots(rows, frontiers):
     axes[0].set_ylabel("Evolution time (s)")
     axes[0].legend(fontsize=8)
     fig.suptitle(
-        "All attempted sizes and controls; incomplete prefixes do not establish a pass",
+        "Attempted T=8 paths across sizes and controls; prefixes do not establish a pass",
         fontsize=11,
     )
     fig.tight_layout()

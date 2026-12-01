@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Unified adaptive S-II-P: simpler numerical controls and matched-accuracy benchmarks**](transition_tdvp/unified_siip/REPORT.md) introduces a common projected solver and time/bond controller, faster S120 contractions, conditional sign checks, and explicit accuracy frontiers across critical and off-critical models.
+
 [**Off-critical S-II-P scaling tests**](transition_tdvp/offcritical_siip/REPORT.md) compare two absorbing and one active SWSSB rate, a pump with its dark orbital lifted, and S120 with independent onsite dephasing. They separate the bond required for a global signed-root target from the cost of reaching it along the numerical trajectory.
 
 [**Scalable physical-site S-II-P with signed-root error control**](transition_tdvp/scalable_siip/REPORT.md) measures the bond required by the canonical root separately from error accumulated by the evolution. It includes a guarded command for the SWSSB ring, fermion pump and S120 spin chain, with verified startup intervals at 64 sites and long-time accuracy and failure cases.

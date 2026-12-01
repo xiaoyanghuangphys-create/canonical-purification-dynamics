@@ -278,7 +278,7 @@ def run(tag):
         peak_upper=max((r["score"]["upper"] for r in scored), default=0),
         terminal_upper=scored[-1]["score"]["upper"] if scored else 0,
         accepted=len(accepted) - 1,
-        rejected=len(rows) - len(accepted),
+        rejected=sum(not r.get("accepted", True) and "h" in r for r in rows),
         force_calls=sum(
             not s.get("reused", False) for r in rows for s in r.get("stages", [])
         ),
