@@ -151,7 +151,7 @@ def extend(source, until=24.0, seconds=180.0, tag=None):
             n=x.n,
             **{f"core{j}": a for j, a in enumerate(x.tensors)},
         )
-    print(json.dumps(summary), flush=True)
+    print(json.dumps(summary, default=lambda z: z.item()), flush=True)
     return summary
 
 

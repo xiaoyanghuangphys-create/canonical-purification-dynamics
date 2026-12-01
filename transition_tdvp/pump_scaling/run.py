@@ -21,6 +21,7 @@ def main():
     p.add_argument("--atol", type=float, default=1e-4)
     p.add_argument("--sign-tol", type=float, default=1e-3)
     p.add_argument("--seconds", type=float, default=300.0)
+    p.add_argument("--max-dt", type=float, default=1.0)
     p.add_argument("--corrections", type=int, default=0)
     p.add_argument(
         "--predictor",
@@ -50,7 +51,7 @@ def main():
             work_factor=a.work,
             opening=1e-4,
             step=0.02,
-            max_dt=1.0,
+            max_dt=a.max_dt,
             positivity_tol=a.sign_tol,
             seconds=a.seconds,
             reuse_endpoint_force=True,

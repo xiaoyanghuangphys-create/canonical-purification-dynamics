@@ -77,6 +77,15 @@ def collect():
             force_calls=len(stages),
             matvecs=sum(z.get("matvecs", 0) for z in stages),
             coordinates=max((z.get("dimension", 0) for z in stages), default=0),
+            pair_operator_bond=max(
+                (
+                    z["predictor_operator_bond"]
+                    for z in stages
+                    if "predictor_operator_bond" in z
+                ),
+                default="",
+            ),
+            max_dt=c["max_dt"],
             issue=s["issue"],
             **profile,
         )
@@ -272,6 +281,36 @@ def figures(rows, targets):
     fig.tight_layout()
     fig.savefig(HERE / "figures/signed_path.png", dpi=180)
     plt.close(fig)
+    late_cases = ("long_n32_g0_complete", "relaxed_dt_n32_g0")
+    if all((OUT / (case + ".json.gz")).exists() for case in late_cases):
+        fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+        for case, color in zip(late_cases, ("#4477aa", "#cc6677")):
+            with gzip.open(OUT / (case + ".json.gz"), "rt") as handle:
+                d = json.load(handle)
+            receipts = [r for r in d["rows"] if r["accepted"] and r["t"] > 24]
+            label = f"max dt={d['config']['max_dt']:g}"
+            if not d["summary"]["complete"]:
+                label += " (incomplete)"
+            ts = [r["t"] for r in receipts]
+            axes[0].plot(
+                ts, [r["score"]["upper"] for r in receipts], color=color, label=label
+            )
+            axes[1].step(
+                ts, [r["h"] for r in receipts], where="pre", color=color, label=label
+            )
+        axes[0].axhline(0.01, color="black", linestyle=":", label="Global target .01")
+        axes[0].set_ylabel("Signed-root error upper bound")
+        axes[1].set_ylabel("Accepted physical step")
+        for ax in axes:
+            ax.set_xlabel("Physical time")
+            ax.grid(alpha=0.2)
+            ax.legend(fontsize=8)
+        fig.suptitle(
+            "Original N32, bond44: late-time step-ceiling ablation", fontsize=11
+        )
+        fig.tight_layout()
+        fig.savefig(HERE / "figures/late_time.png", dpi=180)
+        plt.close(fig)
 
 
 def main():
