@@ -13,7 +13,7 @@ The state is the Frobenius-normalized canonical root $X$, represented on the phy
 
 ## What accuracy was reached?
 
-These are maxima along connected paths starting at the specified initial state. An endpoint bound applies at every accepted time including the opening. An observed peak is scored independently on the stated grid. The coherent bounds evaluate exact-arithmetic inequalities in binary64. The ring outward checker includes rounding in the bound using rational contractions.
+These are maxima along connected paths starting at the specified initial state. An endpoint bound applies at every accepted time including the opening. An observed peak is scored independently on the stated grid. The coherent bounds evaluate exact-arithmetic inequalities in binary64. The largest observed roundoff discrepancy above a computed upper bound in the shared coherent gate was $5.74\times10^{-13}$. The ring outward checker includes rounding in the bound using rational contractions.
 
 | Model | Long or transition-sensitive trajectory | Large-chain controlled trajectory | Late failure at fixed low bond |
 |---|---|---|---|
