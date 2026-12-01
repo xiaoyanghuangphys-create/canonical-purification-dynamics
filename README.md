@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Scalable physical-site S-II-P with signed-root error control**](transition_tdvp/scalable_siip/REPORT.md) measures the bond required by the canonical root separately from error accumulated by the evolution. It includes a guarded command for the SWSSB ring, fermion pump and S120 spin chain, with verified startup intervals at 64 sites and long-time accuracy and failure cases.
+
 [**Optimized S-PCG and S-II-P on all three transition models**](transition_tdvp/optimized_comparison/REPORT.md) compares ambient and tangent-space force solves on connected trajectories, with signed path errors, measured work, rank-opening controls and separate certification results.
 
 The [physical-site TDVP study from the vacuum](transition_tdvp/vacuum_spatial_tdvp/REPORT.md) evolves the fermion pump and the S120 spin chain from time zero, treats the initial rank opening separately, and measures signed-root error through the transient and at long times on chains up to 32 sites.
