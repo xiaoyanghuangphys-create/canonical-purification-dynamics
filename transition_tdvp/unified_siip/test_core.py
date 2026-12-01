@@ -110,3 +110,79 @@ def test_maximum_bond_can_retry_a_smaller_step():
         for _, _, r in rows
         if not r["accepted"]
     )
+
+
+def test_requested_checkpoints_close_without_roundoff_underflow():
+    cfg = Config(opening=0.0, atol=1e-4, step=0.003)
+    rows = list(evolve(Rotation(), 0.03, cfg, checkpoints=(0.01, 0.02)))
+    assert rows[-1][0] == 0.03
+    assert {0.0, 0.01, 0.02, 0.03}.issubset({t for t, _, r in rows if r["accepted"]})
+
+
+def test_temporal_rejection_precedes_permanent_bond_growth():
+    class Cut(Rotation):
+        def retract(self, x, cap):
+            return x / np.linalg.norm(x), float(abs(np.linalg.norm(x) - 1))
+
+    cfg = Config(opening=0.0, atol=1e-7, step=0.5, cap=1, max_cap=4)
+    iterator = evolve(Cut(), 1.0, cfg)
+    next(iterator)
+    t, x, receipt = next(iterator)
+    assert t == 0.0 and not receipt["accepted"]
+    assert receipt["reason"] == "time error before bond growth"
+    assert next(iterator)[2]["cap"] == 1
+    original = evolve(Cut(), 1.0, replace(cfg, time_first=False))
+    next(original)
+    assert next(original)[2]["reason"] == "increase bond"
+
+
+def test_incoming_negative_probe_stops_instead_of_futile_halving():
+    class Negative(Rotation):
+        def positivity(self, x):
+            return {"negative": 0.002}
+
+    cfg = Config(opening=0.0, positivity_tol=0.001)
+    rows = list(evolve(Negative(), 0.01, cfg))
+    assert len(rows) == 2 and rows[-1][2]["stopped"]
+    assert rows[-1][2]["reason"] == "incoming sign probe exceeds budget"
+    assert (
+        list(evolve(Negative(), 0.01, replace(cfg, positivity_tol=0.003)))[-1][0]
+        == 0.01
+    )
+
+
+def test_cold_restart_preserves_physical_clock_and_state():
+    cfg = Config(opening=0.0001, atol=1e-6, step=0.01)
+    initial = np.array([np.cos(0.2), np.sin(0.2)])
+    rows = list(
+        evolve(Rotation(), 0.4, cfg, (0.1, 0.3), initial=initial, start_time=0.2)
+    )
+    assert rows[0][0] == 0.2 and rows[0][1] is initial
+    assert rows[-1][0] == 0.4
+    np.testing.assert_allclose(rows[-1][1], [np.cos(0.4), np.sin(0.4)], atol=1e-5)
+    assert not any(r["kind"] == "opening" for _, _, r in rows)
+
+
+def test_endpoint_force_reuse_preserves_steps_and_reduces_calls():
+    class Counted(Rotation):
+        calls = 0
+
+        def force(self, *args):
+            self.calls += 1
+            return super().force(*args)
+
+    cfg = Config(opening=0.0, step=0.03, max_dt=0.05, atol=1e-6)
+    old, new = Counted(), Counted()
+    old_rows = list(evolve(old, 0.2, cfg))
+    new_rows = list(evolve(new, 0.2, replace(cfg, reuse_endpoint_force=True)))
+    np.testing.assert_allclose(new_rows[-1][1], old_rows[-1][1], atol=1e-15)
+    assert new.calls < old.calls
+    assert (
+        sum(s.get("reused", False) for _, _, r in new_rows for s in r.get("stages", []))
+        == old.calls - new.calls
+    )
+
+
+def test_initial_override_cannot_silently_bypass_startup():
+    with pytest.raises(ValueError):
+        list(evolve(Rotation(), 0.1, Config(), initial=np.array([0.0, 1.0])))
