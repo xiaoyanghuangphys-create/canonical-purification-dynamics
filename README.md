@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Optimized S-PCG and S-II-P on all three transition models**](transition_tdvp/optimized_comparison/REPORT.md) compares ambient and tangent-space force solves on connected trajectories, with signed path errors, measured work, rank-opening controls and separate certification results.
+
 The [physical-site TDVP study from the vacuum](transition_tdvp/vacuum_spatial_tdvp/REPORT.md) evolves the fermion pump and the S120 spin chain from time zero, treats the initial rank opening separately, and measures signed-root error through the transient and at long times on chains up to 32 sites.
 
 **[Long-time fermion pump and S120 spin dynamics](transition_tdvp/coherent_long_time/REPORT.md)** includes loadable spatial roots, signed-error bounds on 4,096 sites, and physical-site Galerkin TDVP continuations through time 32. The report gives successful sizes and opening times alongside the early-time cases that exceeded the error target.
