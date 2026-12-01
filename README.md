@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Off-critical S-II-P scaling tests**](transition_tdvp/offcritical_siip/REPORT.md) compare two absorbing and one active SWSSB rate, a pump with its dark orbital lifted, and S120 with independent onsite dephasing. They separate the bond required for a global signed-root target from the cost of reaching it along the numerical trajectory.
+
 [**Scalable physical-site S-II-P with signed-root error control**](transition_tdvp/scalable_siip/REPORT.md) measures the bond required by the canonical root separately from error accumulated by the evolution. It includes a guarded command for the SWSSB ring, fermion pump and S120 spin chain, with verified startup intervals at 64 sites and long-time accuracy and failure cases.
 
 [**Optimized S-PCG and S-II-P on all three transition models**](transition_tdvp/optimized_comparison/REPORT.md) compares ambient and tangent-space force solves on connected trajectories, with signed path errors, measured work, rank-opening controls and separate certification results.

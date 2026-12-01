@@ -1,6 +1,6 @@
 # S120 with independent onsite dephasing
 
-Adding jumps $\sqrt\gamma\,X_j$ with $\gamma=1$ makes the ten-site canonical root easier to evolve. At state/work bonds 6/12, the peak signed error through $T=8$ fell from 0.00922 for the original interval to 0.00158 on the same mesh. The error still increased with chain length. On a fixed low-cost configuration the 64-site perturbed chain reached $T=8$, with global signed error at least 0.193 during the transient and below $4.1\times10^{-15}$ at the end. [Matched trajectories](results/spin/summary.csv) · [Signed checks and spatial costs](results/spin/checkpoints.csv)
+Adding jumps $\sqrt\gamma\,X_j$ with $\gamma=1$ makes the ten-site canonical root easier to evolve. At state/work bonds 6/12, the peak signed error through $T=8$ fell from 0.00922 for the original interval to 0.00158 on the same mesh. The error still increased with chain length. On a fixed low-cost configuration the 64-site perturbed chain reached $T=8$, with global signed error at least 0.1928 during the transient and below $4.1\times10^{-15}$ at the end. [Matched trajectories](results/spin/summary.csv) · [Signed checks and spatial costs](results/spin/checkpoints.csv)
 
 ## Physical deformation
 
