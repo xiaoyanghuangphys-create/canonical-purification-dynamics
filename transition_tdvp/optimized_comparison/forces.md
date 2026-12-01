@@ -49,4 +49,3 @@ python3 -m "$m.force_work"
 python3 -m "$m.frozen_shift"
 python3 -m pytest -q transition_tdvp/optimized_comparison/test_forces.py
 ~~~
-
