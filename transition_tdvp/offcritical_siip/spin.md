@@ -5,17 +5,17 @@ Adding jumps $\sqrt\gamma\,X_j$ with $\gamma=1$ makes the ten-site canonical roo
 ## Physical deformation
 
 The original $N-1$ jumps $X_j+X_{j+1}$ and both unit-strength endpoint jumps remain in the generator; the initial state is the $Z$-polarized product. Independent onsite dephasing has rate $\gamma$ in this convention. In the common jump eigenbasis let $d_j=s_j-s'_j$ for $s_j,s'_j=\pm1$. A time interval $h$ multiplies each operator element by
-$
+$$
 \exp\!\left[-\frac{h}{2}\left(d_1^2+d_N^2+\sum_{j=1}^{N-1}(d_j+d_{j+1})^2+\gamma\sum_j d_j^2\right)\right].
-$
+$$
 This factor supplies the short channel and integrating factor. Its derivative supplies the Galerkin source and the linear part subtracted at each stage. The separate opening uses positive window factors of the modified short channel and the modified physical one-flip block. Independent tests compare the MPO generator and finite channel against explicit Lindblad jump eigenvalues at three values of $\gamma$. The zero-rate solver reproduces the predecessor on a common opened root and smooth step. [Physical implementation](spin.py) · [Regression tests](spin_test.py) · [Original model, supplementary section X](https://arxiv.org/html/2610.18983v1#A10)
 
 The first-order one-flip jump Gram matrix has diagonal $2+\gamma$ and unit nearest-neighbor entries. Its least eigenvalue is $\gamma+2-2\cos(\pi/(N+1))$, uniformly above $\gamma$ for finite $N$. By contrast the smallest nonzero density-coherence decay rate is $4+2\gamma$ even in a finite interval. Each nonempty connected mismatch run costs at least four in the undeformed generator because it has two ends. The onsite penalty adds at least $2\gamma$, and a single mismatch attains the sum. Diagonal matrices remain stationary. The one-flip spectral edge controls the original short-time CMI calculation. The paper leaves the fixed-positive-time asymptotic CMI of the original S120 open. A positive one-flip gap alone supplies no theorem for the perturbed model's finite-time Markov length.
 
 The *full* root Sylvester equation can still be ill-conditioned. The commuting channel is an average over jointly Gaussian onsite rotations with tridiagonal covariance. The rotations on alternate sites are independent. Tracing out the rest therefore leaves $m=\lceil N/2\rceil$ copies of the one-site state with eigenvalues $p_\pm=(1\pm e^{-(4+2\gamma)t})/2$. The eigenvalue ratio of a partial trace is bounded above by that of the full positive density. Hence
-$
+$$
 \kappa(\sqrt{\rho_N(t)})=\kappa(\mathcal S_{\sqrt{\rho_N(t)}})\ \ge\ (p_+/p_-)^{m/2}.
-$
+$$
 At $N=64,\gamma=1$ this exceeds $10^{16.46}$ at $t=1/32$ and $10^{7.13}$ at $t=1/8$. Restricted tangent equations can avoid some poorly conditioned directions, and small eigenvalues carry little Frobenius weight. The bound explains why removing the one-flip soft mode cannot by itself establish well-conditioned global integration. [Condition estimates](results/spin/sylvester_condition.csv)
 
 ## Connected physical trajectories

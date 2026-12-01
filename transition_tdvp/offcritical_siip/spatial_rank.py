@@ -1,6 +1,5 @@
 """Offline necessary and sufficient unrestricted spatial ranks for exact roots."""
 
-from math import sqrt
 import numpy as np
 from ..coherent_long_time.pump import rates, PumpRoot
 from ..coherent_long_time.pump_schmidt import cut_minorities

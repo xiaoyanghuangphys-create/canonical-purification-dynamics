@@ -1,7 +1,7 @@
 """Independent CMI profiles for the uniformly lifted pump and S120 chain."""
 
 from functools import lru_cache
-from math import acosh, exp, log
+from math import acosh, exp
 import numpy as np
 from scipy.linalg import toeplitz
 from scipy.special import entr, ive

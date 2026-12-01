@@ -1,6 +1,6 @@
 """Positive integrand for bulk Gaussian CMI and a locality bound at positive gain."""
 
-from math import cosh, exp, expm1, log1p, sinh, sqrt
+from math import exp, expm1, log1p, sinh, sqrt
 import numpy as np
 from scipy.integrate import quad
 from scipy.optimize import brentq
