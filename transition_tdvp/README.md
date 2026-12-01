@@ -1,5 +1,7 @@
 # Does canonical-purification TDVP fail near a transition?
 
+[**Fermion pump at fixed global signed-root accuracy**](pump_scaling/REPORT.md) extends the original 32-site physical-root trajectory through time 128, separates reference-root rank from numerical overhead, and retains the unresolved 64-site failure.
+
 [**Unified adaptive S-II-P: simpler numerical controls and matched-accuracy benchmarks**](unified_siip/REPORT.md) introduces a common projected solver and time/bond controller, faster S120 contractions, conditional sign checks, and explicit accuracy frontiers across critical and off-critical models.
 
 [**Off-critical S-II-P scaling tests**](offcritical_siip/REPORT.md) compare two absorbing and one active SWSSB rate, a pump with its dark orbital lifted, and S120 with independent onsite dephasing. They separate the bond required for a global signed-root target from the cost of reaching it along the numerical trajectory.
