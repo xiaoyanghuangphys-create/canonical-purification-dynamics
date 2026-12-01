@@ -6,7 +6,6 @@ receipt is written. Dense replay here is offline. No reference enters a force so
 
 import csv
 import gzip
-import itertools
 import json
 from collections import Counter
 from decimal import Decimal
@@ -68,7 +67,7 @@ def fields(row, source, label):
 
 def clock(times, end, label):
     require(times and times[0] == 0 and times[-1] == end, (label, "endpoints"))
-    require(all(b > a for a, b in itertools.pairwise(times)), (label, "clock"))
+    require(all(b > a for a, b in zip(times, times[1:])), (label, "clock"))
 
 
 def interval(lo, hi, label):
