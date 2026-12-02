@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**General S-II-P for off-critical chains**](transition_tdvp/general_offcritical/REPORT.md) evaluates a shared projected Sylvester solver on SWSSB, the vacuum fermion pump and dephased S120, plus a finite-range Liouvillian MPO on hundreds of sites.
+
 [**Fermion pump at fixed global signed-root accuracy**](transition_tdvp/pump_scaling/REPORT.md) extends the original 32-site physical-root trajectory through time 128, separates reference-root rank from numerical overhead, and retains the unresolved 64-site failure.
 
 [**Unified adaptive S-II-P: simpler numerical controls and matched-accuracy benchmarks**](transition_tdvp/unified_siip/REPORT.md) introduces a common projected solver and time/bond controller, faster S120 contractions, conditional sign checks, and explicit accuracy frontiers across critical and off-critical models.
