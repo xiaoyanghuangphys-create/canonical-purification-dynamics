@@ -1,5 +1,7 @@
 # Does canonical-purification TDVP fail near a transition?
 
+The [parity-conditioned SWSSB lift](swssb_conditional/REPORT.md) tests directional recovery windows, conditional information loss, and signed-root accuracy from 8 to 256 sites against optimal supported gates and S-II-P.
+
 [**Local unitary lift versus optimized S-II-P**](local_lift_comparison/REPORT.md) compares global signed-root accuracy through time 8 on the SWSSB ring, fermion pump and S120, including windows, bond caps and observer-free cost at a common 1% target.
 
 [**Consolidated physical-site S-II-P**](compact_siip/REPORT.md) measures signed-root trajectories through time 8 in the original and detuned models, including the 64-site gain pump. It compares force guesses, contractions and positive rank openings at a common 1% target.
