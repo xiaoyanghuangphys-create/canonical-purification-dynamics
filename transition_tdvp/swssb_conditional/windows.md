@@ -51,6 +51,19 @@ The staged 32-site trajectory reaches **0.009581** peak global signed-root error
 
 The unchanged late-stage controls give 0.009895 at time 8.25 and 0.010131 at time 8.50 in a separate 524,288-sample check. Their two-standard-error intervals are [0.009834, 0.009955] and [0.010066, 0.010195]. The 1% crossing is resolved between these adjacent observation clocks against the continued fine reference. All 17 continuation clocks from time 8 through 12 were scored. The time-12 peak is 0.0133024 at population cap 72 and step 0.015625, and 0.0132531 at cap 96 and step 0.03125. The extension used 397.2 CPU seconds and retained the stored virtual charges, physical ordering, center and random stream. The independent population checkpoint replay errors were 2.00×10⁻¹⁴ and 5.58×10⁻¹⁴ for the two caps. [High-statistics crossing check](results/staged_transition_holdout.json) · [T12 signed scores](results/scaling_score_cond-n32a0.05uniformstaged7-3c32-8-4c48h0.25-t12_cond-p32a0.05uniformc72h0.015625-t12.json) · [T12 evolution](results/asymmetric_scaling_cond-n32a0.05uniformstaged7-3c32-8-4c48h0.25-t12.json)
 
+### Transfer to 64 sites
+
+Repeating the calibrated 32-site schedule at 64 sites with the same 7/3-to-8/4 buffers and bond 32-to-48 change gave a peak signed-root error of **0.01382** against population cap 72, step 0.03125. The same controls had given 0.00958 on 32 sites. The 64-site lift completed all 34 steps and 4,352 gates through time 8, using 1,046.7 CPU seconds and 134.5 MiB peak process memory. The seam contributed 0.000139 in summed squared discarded weight and the physical gate splits contributed 0.0000303. Off the transition, doubling the chain already required another accuracy improvement to retain 1% over this horizon. [64-site evolution and rank history](results/asymmetric_scaling_cond-n64a0.05uniformstaged7-3c32-8-4c48h0.25.json)
+
+The following signed scores use the same independent population cap 72 and maximum reference step 0.03125 on both sizes.
+
+| Sites | t=.125 | t=1 | t=2 | t=4 | t=8 |
+|---:|---:|---:|---:|---:|---:|
+| 32 | .000330 | .004161 | .005020 | .005925 | .009537 |
+| 64 | .000447 | .005347 | .006487 | .008193 | .013824 |
+
+The observed time-8 error increased by a factor of 1.45 on doubling the size. The higher-count cap-96 check at N64 gives 0.009636 at time 5.25, 0.009980 at 5.50 and 0.010359 at 5.75. The two-standard-error interval straddles 0.01 at 5.50; it lies below at 5.25 and above at 5.75. At time 8 the cap-96 estimate is 0.013853 [0.013761, 0.013944]. The estimated displacement of the cap-72 and cap-96 reference roots at time 8 is 0.001186. [32-site common-clock scores](results/scaling_score_cond-n32a0.05uniformstaged7-3c32-8-4c48h0.25_cond-p32a0.05uniformc72h0.03125.json) · [64-site every-endpoint scores](results/scaling_score_cond-n64a0.05uniformstaged7-3c32-8-4c48h0.25_cond-p64a0.05uniformc72h0.03125all.json) · [64-site higher-count check](results/scaling_score_cond-n64a0.05uniformstaged7-3c32-8-4c48h0.25_cond-p64a0.05uniformc96h0.03125all_t5.25-5.5-5.75-8.json)
+
 ## Reproduce
 
 Use one BLAS thread per process from the repository root. The asymmetric CSVs include every allocation. Their accompanying compressed score files retain every time endpoint.
