@@ -1,5 +1,7 @@
 # Does canonical-purification TDVP fail near a transition?
 
+[**Local unitary lift versus optimized S-II-P**](local_lift_comparison/REPORT.md) compares global signed-root accuracy through time 8 on the SWSSB ring, fermion pump and S120, including windows, bond caps and observer-free cost at a common 1% target.
+
 [**Consolidated physical-site S-II-P**](compact_siip/REPORT.md) measures signed-root trajectories through time 8 in the original and detuned models, including the 64-site gain pump. It compares force guesses, contractions and positive rank openings at a common 1% target.
 
 [**General S-II-P for off-critical chains**](general_offcritical/REPORT.md) evaluates a shared projected Sylvester solver on SWSSB, the vacuum fermion pump and dephased S120, plus a finite-range Liouvillian MPO on hundreds of sites.
