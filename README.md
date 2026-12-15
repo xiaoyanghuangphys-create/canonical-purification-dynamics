@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+The [SWSSB lifts without a global parity record](transition_tdvp/swssb_unconditioned/REPORT.md) test how ordinary Markov length affects the required window. Through time 1 the plane rotation needed the entire ring for the original ensemble. A local polar fit needed 4–6 sites. Both struggled when a clock erased a distant correlation. The study includes [one-clock error bounds](transition_tdvp/swssb_unconditioned/bounds.md), [Markov-length proofs](transition_tdvp/swssb_unconditioned/theory.md) and uncharged MPS runs through 64 sites.
+
 The [local Gaussian lifts of the fermion pump](transition_tdvp/local_lift_comparison/pump_gaussian.md) reach 1% global signed-root accuracy through time 8 on 256 sites with onsite gain. The same ranges miss without gain. The study also includes a capped MPS replay and a separate paired-site preparation sweep.
 
 The [parity-conditioned SWSSB lift](transition_tdvp/swssb_conditional/REPORT.md) tests directional recovery windows, conditional information loss, and signed-root accuracy from 8 to 256 sites against optimal supported gates and S-II-P.
