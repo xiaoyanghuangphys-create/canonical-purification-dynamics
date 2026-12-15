@@ -1,5 +1,7 @@
 # Local unitary lift versus optimized S-II-P
 
+**Fermion pump update.** The [Gaussian pump experiments](pump_gaussian.md) extend the original marginal-root study below. Two connected fermionic circuits now pass 1% through time 8 at 256 sites with onsite gain. The original Procrustes and S-II-P numbers below retain their original settings.
+
 **The marginal-based local unitary lift met a 1% global signed-root target on dephased S120 with fixed, bounded windows as the chain grew from 8 to 12 sites.** With a five-site unitary, seven-site fitting region and spatial bond cap four, its peak errors through time 8 were 0.005070, 0.006807 and 0.008322. On twelve sites it used 1.88 CPU seconds and 55.5 MiB peak memory. An amplitude-only lift on the same grid reached 0.008799 in 1.89 CPU seconds and 60.7 MiB, using the current amplitude for every local fit. Optimized S-II-P reached 0.002748 at the same regular bond cap in 9.73 CPU seconds and 364 MiB. On the SWSSB ring, the fermion pump and original S120, S-II-P passed at sizes where the tested bounded-window lifts missed. [S120 study](spin.md) · [Fresh-process costs at twelve sites](results/timing_spin_n12.csv)
 
 ## Matched physical examples

@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+The [local Gaussian lifts of the fermion pump](transition_tdvp/local_lift_comparison/pump_gaussian.md) reach 1% global signed-root accuracy through time 8 on 256 sites with onsite gain. The same ranges miss without gain. The study also includes a capped MPS replay and a separate paired-site preparation sweep.
+
 The [parity-conditioned SWSSB lift](transition_tdvp/swssb_conditional/REPORT.md) tests directional recovery windows, conditional information loss, and signed-root accuracy from 8 to 256 sites against optimal supported gates and S-II-P.
 
 [**Local unitary lift versus optimized S-II-P**](transition_tdvp/local_lift_comparison/REPORT.md) compares global signed-root accuracy through time 8 on the SWSSB ring, fermion pump and S120, including windows, bond caps and observer-free cost at a common 1% target.

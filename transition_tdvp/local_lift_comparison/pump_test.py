@@ -49,9 +49,36 @@ def test_jw_window_gain_matches_unrestricted_fock_lindblad(width):
     np.testing.assert_allclose(k0.T @ k0 + k1.T @ k1, np.eye(2**width), atol=3e-15)
 
 
-def test_buffered_hole_cache_matches_dense_independent_channel():
+def test_gain_layer_orders_have_identical_physical_endpoints():
+    # Each complete layer of uniform onsite gain rescales the hole covariance
+    # by a scalar. Reordering changes the input to a lift within a sweep.
     n = 4
-    events = schedule(n, 1.0)
+    assert schedule(n, 1.0) == schedule(n, 1.0, "bonds-first")
+    assert schedule(n, 0.0) == schedule(n, 0.0, "sites-first")
+    with pytest.raises(ValueError):
+        schedule(n, 1.0, "unknown")
+    endpoints = []
+    for order, first_width in (("bonds-first", 2), ("sites-first", 1)):
+        events = schedule(n, 1.0, order)
+        assert events[0][0].width == first_width
+        assert events == events[::-1]
+        assert len(events) == 2 * (2 * n - 1) - 1
+        exposure = {}
+        rho = np.zeros((2**n, 2**n))
+        rho[0, 0] = 1
+        for jump, frac in events:
+            exposure[jump] = exposure.get(jump, 0.0) + frac
+            rho = apply_channel(rho, 0, jump, 0.12 * frac)
+        assert len(exposure) == 2 * n - 1
+        assert set(exposure.values()) == {1.0}
+        endpoints.append(rho)
+    np.testing.assert_allclose(*endpoints, rtol=0, atol=3e-15)
+
+
+@pytest.mark.parametrize("order", ["bonds-first", "sites-first"])
+def test_buffered_hole_cache_matches_dense_independent_channel(order):
+    n = 4
+    events = schedule(n, 1.0, order)
     cache = WindowCaches(n, events, 2, 3, 1)
     rho = np.zeros((16, 16))
     rho[0, 0] = 1.0

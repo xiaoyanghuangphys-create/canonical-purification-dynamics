@@ -31,6 +31,41 @@ python3 -m "$pkg.pump" --n 8 --gamma 0 --active 6 --fit 7 --cap 24 --dt .25 --pr
 python3 -m "$pkg.pump" --n 8 --gamma 1 --active 6 --fit 7 --cap 16 --dt .25 --provider cache --buffer 0 --tag n8g1_cache67
 ```
 
+## Local Gaussian pump
+
+The [new pump report](pump_gaussian.md) uses the same vacuum, continuous-time target and early checkpoints. Run the following from the repository root with the environment variables above. The three individual commands print timing and accuracy for one setting. The angle and channel drivers carry the frame from one interval to the next. The preparation sweep recomputes it independently at each clock. Use `--save frame.npz` to retain the terminal frame and its JSON summary and history. Use `--no-score` to omit the global observer.
+
+```sh
+pkg=transition_tdvp.local_lift_comparison
+dest=transition_tdvp/local_lift_comparison/results/local_pump
+python3 -m "$pkg.pump_benchmark" --method angle --n 256 --gamma 1 --width 6 --padding 2
+python3 -m "$pkg.pump_benchmark" --method channel --n 256 --gamma 1 --width 16 --padding 2
+python3 -m "$pkg.pump_benchmark" --method prepare --n 256 --gamma 1 --width 7
+```
+
+The following commands regenerate the complete grid, all width rejections and passes, the figure and the three MPS trajectories. They replace the corresponding local results. Timing fields depend on the host. The MPS readout tolerance of 0.001 requests a finer reference for estimating the 0.01 trajectory target.
+
+```sh
+python3 -m "$pkg.pump_benchmark" --grid "$dest"
+python3 -m "$pkg.pump_widths"
+python3 -m "$pkg.pump_figure"
+for g in 0 1; do
+  python3 -m "$pkg.pump_mps" --gamma "$g" --cap 20 --out "$dest/mps_n64_g${g}_c20.json"
+done
+python3 -m "$pkg.pump_mps" --gamma 1 --cap 24 --out "$dest/mps_n64_g1_c24.json"
+```
+
+The symmetric order controls extend the earlier Procrustes ledger. The default remains bonds first. The six cases below use the original time grid and regular bond cap 16. Run the comparison builder after these commands to include them.
+
+```sh
+for order in bonds-first sites-first; do
+  for source in root cache; do
+    python3 -m "$pkg.pump" --order "$order" --provider "$source" --active 3 --fit 5 --diagnose --tag "order_n8g1_${source}35_${order}"
+  done
+  python3 -m "$pkg.pump" --order "$order" --provider cache --active 4 --fit 6 --diagnose --tag "order_n8g1_cache46_${order}"
+done
+```
+
 ## S120
 
 The native physical-data arm derives each local marginal from the scheduled commuting jumps. The fixed-mesh sweep below runs independently of any S-II-P journal. The matched-mesh study instead follows the accepted S-II-P times to isolate changes in the fit and gate order. Each scored run compares the actual signed amplitude to the finite-channel root. [S120 schedules and controls](spin.md)
@@ -57,7 +92,7 @@ python3 -m transition_tdvp.adaptive_stabilized.regression
 
 The `pump_cost` directory contains fresh-process controls without an observer. For ordinary pump accuracy runs, the process high-water mark includes scoring. For the ring and S120, the evolution and post-scoring high-water marks are separate. Timings for unsuccessful profiles are retained for diagnosis. [Paired trajectories](results/comparison.csv) · [Optimized S-II-P benchmarks and commands](../compact_siip/reproduce.md)
 
-The ledger contains 55 ring, 44 pump and 93 S120 trajectories. All but one reach time 8. The eight-site ring control ending at time 0.5 is labeled in the table. The original and extracted Procrustes fit gave identical actions on the four sampled gate widths in the [native arithmetic check](results/native_equivalence.json). The [repository regression log](results/regression.txt) records 640 passing tests and four executable checks.
+The ledger contains 55 ring, 50 pump and 93 S120 trajectories. All but one reach time 8. The eight-site ring control ending at time 0.5 is labeled in the table. The original and extracted Procrustes fit gave identical actions on the four sampled gate widths in the [native arithmetic check](results/native_equivalence.json). The [original regression log](results/regression.txt) records 640 passing tests and four executable checks. The [Gaussian pump update](results/local_pump/regression.txt) passed 732 tests and the same four executable checks.
 
 Verify the archived files from the repository root.
 

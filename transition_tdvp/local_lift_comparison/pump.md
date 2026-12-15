@@ -1,5 +1,7 @@
 # Fermion pump from the vacuum
 
+**Follow-up.** The [local Gaussian circuits](pump_gaussian.md) exploit the free-fermion structure to reach 1% through time 8 on 256 sites with onsite gain. This page documents the original Procrustes controls.
+
 The regularized marginal-root unitary lift missed a 1% global signed-root error target on the tested proper fitting windows in both the original pump and the pump with independent onsite gain. On eight sites an independent whole-chain physical cache and a whole-chain fit passed at the **same stored bond caps as S-II-P**. In the detuned pump, seven active sites sufficed when the fit could see all eight sites. The optimized physical-site S-II-P reached the target on twelve critical and 64 detuned sites. [S-II-P pump results](../compact_siip/pump.md)
 
 ## Physical updates and accuracy measure

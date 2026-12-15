@@ -31,13 +31,18 @@ class Jump:
     rate: float
 
 
-def schedule(n, gamma):
-    """Symmetric product of finite gain channels; reverse the spatial sweep."""
+def schedule(n, gamma, order="bonds-first"):
+    """Choose the first gain layer and reverse the entire sweep symmetrically."""
     if n < 2 or gamma < 0 or not np.isfinite(gamma):
         raise ValueError("invalid chain size or uniform onsite gain")
-    events = [Jump(j, 2, 2.0) for j in range(n - 1)]
-    if gamma:
-        events.extend(Jump(j, 1, gamma) for j in range(n))
+    bonds = [Jump(j, 2, 2.0) for j in range(n - 1)]
+    sites = [Jump(j, 1, gamma) for j in range(n)] if gamma else []
+    if order == "bonds-first":
+        events = bonds + sites
+    elif order == "sites-first":
+        events = sites + bonds
+    else:
+        raise ValueError("unknown physical term schedule")
     return tuple(
         [(j, 0.5) for j in events[:-1]]
         + [(events[-1], 1.0)]
@@ -129,12 +134,18 @@ class WindowCaches:
             if key not in self.regions:
                 lo, end = max(0, start - buffer), min(n, start + width + buffer)
                 self.regions[key] = lo, np.eye(end - lo)
+        # Invert the containment map locally. A full scan of all the windows
+        # for each jump would take quadratic time at fixed cache width.
+        by_start = {}
         for jump, _ in schedule:
-            self.affected[jump] = [
-                (jump.start - lo, holes)
-                for lo, holes in self.regions.values()
-                if lo <= jump.start and jump.start + jump.width <= lo + len(holes)
-            ]
+            if jump not in self.affected:
+                self.affected[jump] = []
+                by_start.setdefault(jump.start, []).append(jump)
+        for lo, holes in self.regions.values():
+            for start in range(lo, lo + len(holes)):
+                for jump in by_start.get(start, ()):
+                    if start + jump.width <= lo + len(holes):
+                        self.affected[jump].append((start - lo, holes))
 
     def density(self, start, width):
         lo, holes = self.regions[start, width]
@@ -180,9 +191,10 @@ def run(
     stop_on_miss=False,
     diagnose=False,
     timing_only=False,
+    order="bonds-first",
 ):
     tick = perf_counter()
-    jumps = schedule(n, gamma)
+    jumps = schedule(n, gamma, order)
     if (
         not 2 <= active <= fit <= n
         or cap < 1
@@ -273,6 +285,7 @@ def run(
             n=n,
             gamma=gamma,
             provider=provider,
+            order=order,
             active=active,
             fit=fit,
             cap=cap,
@@ -298,6 +311,7 @@ def run(
         dt=dt,
         horizon=horizon,
         provider=provider,
+        order=order,
         buffer=buffer if cache else None,
         reached=rows[-1]["t"],
         passed=upper <= 0.01 and previous == horizon,
@@ -327,6 +341,12 @@ def main():
     for name, d in (("gamma", 1.0), ("dt", 0.25), ("horizon", 8.0)):
         p.add_argument("--" + name, type=float, default=d)
     p.add_argument("--provider", choices=("root", "cache"), default="root")
+    p.add_argument(
+        "--order",
+        choices=("bonds-first", "sites-first"),
+        default="bonds-first",
+        help="Which gain layer starts and ends each symmetric sweep",
+    )
     p.add_argument("--stop-on-miss", action="store_true")
     p.add_argument(
         "--diagnose",
@@ -348,7 +368,12 @@ def main():
             k: source[k]
             for k in ("n", "gamma", "active", "fit", "cap", "dt", "horizon", "provider")
         }
-        result, _ = run(**settings, buffer=source["buffer"] or 0, timing_only=True)
+        result, _ = run(
+            **settings,
+            order=source.get("order", "bonds-first"),
+            buffer=source["buffer"] or 0,
+            timing_only=True,
+        )
         for k in ("peak_bond", "steps", "gates", "reached", "discarded"):
             if not np.isclose(result[k], source[k], rtol=1e-10, atol=1e-12):
                 raise ArithmeticError(f"timing replay disagrees with {tag} for {k}")
