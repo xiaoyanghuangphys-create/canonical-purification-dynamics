@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Adaptive spatial S-II-P across four families**](transition_tdvp/adaptive_spatial_siip/REPORT.md) passes the 1% signed-root test through nine interacting spins and 65 spins at zero coupling. The study also runs six direct transfers, full-MPO bridge probes, and a separate compatibility suite.
+
 [**Spatial MPO S-II-P at 17, 33 and 65 spins**](transition_tdvp/dynamical_markov/CROSSING.md) reaches the 1% signed-root target through the $V=0$ crossing. At 65 spins the standard run uses bond four and peaks at 0.052% error.
 
 [**Dynamical Markov-length crossing**](transition_tdvp/dynamical_markov/REPORT.md) compares fitted local unitary lifts with S-II-P at 1% signed root error. The study follows product-state dynamics, tests the same bridge channel before and at the crossing, and repeats the SWSSB, S120 and pump benchmarks.
