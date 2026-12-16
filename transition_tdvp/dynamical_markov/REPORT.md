@@ -1,6 +1,6 @@
 # Can a local gate follow a dynamically generated Markov-length crossing?
 
-[Transition and references](TRANSITION.md) · [Lift trajectories](LIFT.md) · [Projected solver and bridge](METHODS.md) · [Large chains](SPATIAL.md) · [Legacy replay](legacy/REPORT.md) · [Reproduce](README.md)
+[Transition and references](TRANSITION.md) · [Lift trajectories](LIFT.md) · [Projected solver and bridge](METHODS.md) · [Spatial MPO crossing](CROSSING.md) · [Initial spatial trials](SPATIAL.md) · [Legacy replay](legacy/REPORT.md) · [Reproduce](README.md)
 
 **The bridge separates the algorithms more clearly than the runtime comparison does.** At the crossing, a single four-site unitary misses by at least 33.74%. S-II-P advances a global operator using the same two-site physical channel. Starting with two independently prepared seven-site interacting chains, its worst bridge error was 0.193%. Across the actual evolution, both methods reached 1% through nine spins, using resources that grow rapidly with system size.
 
@@ -9,7 +9,7 @@
 | Early bath state, bridge at .001 | Width four fails even at the optimum. Width six with an eight-site fit passes on two five-site halves. | Passes on both sizes and couplings. |
 | Bath crossing, bridge at $\ln 2$ | Every tested window excluding both remote ends fails. An unrestricted gate can map the roots exactly. | Passes with a short opening and seven projected steps. |
 | Continuous evolution A and fixed-time reconstruction B | The fastest passing fits used the whole chain. No tested proper fitting interval passed both experiments through 1.2. | The new small-system solver passes through nine sites. The original spatial solver misses on seven interacting sites. |
-| Scaling with $V=0$ | Width four fails by .0575 or earlier on the 9–65 site scan. | The spatial solver passes through .01 at 33 sites and narrowly misses at 65. |
+| Scaling with $V=0$ | Width four fails by .0575 or earlier on the 9–65 site scan. | The [one-site spatial solver](CROSSING.md) passes through 1.2 at 17, 33 and 65 sites. The earlier two-site solver missed at 65 by .01. |
 | SWSSB, S120 and pump | Historical comparisons preserved. | All 27 short, seven long and five spatial controls reproduced. The two historical failures remain separate. |
 
 ## One update, two loss regimes
@@ -57,6 +57,6 @@ We required the peak Frobenius distance to the positive root, plus a numerical r
 
 Rows at five and seven sites use [three alternating replays](siip_data/alternating.csv). For five sites at $V=0$ these replays used lift cap 16. Cap 8 gave the same peak and a faster median of .123 s in the [separate lift scan](LIFT.md). At seven interacting sites the ranges were 3.01–3.26 s and 2.27–2.85 s. A alone took median 2.59 s and .338 s. Reconstructing B absorbs much of this S-II-P advantage. Panel c shows separate parameter scans with lines joining the cheapest improvements. The [nine-site measurements](siip_data/scale.csv) are single runs with variable machine load. Their ratios are indicative only. The fitted gate acts on the entire system in this comparison. The S-II-P block implementation also has exponential spatial storage. These data do not establish a scalable runtime advantage.
 
-**Why the new solver helps.** Through 1.2 on seven interacting spins the original S-II-P reached .05459 error at cap 20. A single exact cut already needs rank 25 at time one. An active Hermitian block frame with storage bond 64 and controlled small denominators reduced this to .001210. In a separate alternating A-only profile the median fell from 25.14 s to .280 s. Dropping the denominator floor raised error to .01505. The [spatial trials](SPATIAL.md) show why this small-system gain cannot yet be extended to long chains. At five and seven sites both full-width lifts and block S-II-P passed continuous A through time eight.
+**Why the new solver helps.** Through 1.2 on seven interacting spins the original S-II-P reached .05459 error at cap 20. A single exact cut already needs rank 25 at time one. An active Hermitian block frame with storage bond 64 and controlled small denominators reduced this to .001210. In a separate alternating A-only profile the median fell from 25.14 s to .280 s. Dropping the denominator floor raised error to .01505. After the [initial spatial trials](SPATIAL.md), a [separate spatial solver](CROSSING.md) reached 0.05154% peak at 65 sites and $V=0$ in 13.69 s median. Its fixed rank failed a five-site interacting control. At five and seven sites both full-width lifts and block S-II-P passed continuous A through time eight.
 
 **Legacy transfer.** The established backends matched on 1,215 scored endpoints. In additional matched six-site tests the opt-in block solver was 2.2–3.9 times faster on SWSSB and S120, and 4.8–7.0 times slower than the Gaussian pump. The previous defaults remain in place. [Case-by-case results and regression figure](legacy/REPORT.md)

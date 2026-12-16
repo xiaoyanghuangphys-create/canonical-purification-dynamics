@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Spatial MPO S-II-P at 17, 33 and 65 spins**](transition_tdvp/dynamical_markov/CROSSING.md) reaches the 1% signed-root target through the $V=0$ crossing. At 65 spins the standard run uses bond four and peaks at 0.052% error.
+
 [**Dynamical Markov-length crossing**](transition_tdvp/dynamical_markov/REPORT.md) compares fitted local unitary lifts with S-II-P at 1% signed root error. The study follows product-state dynamics, tests the same bridge channel before and at the crossing, and repeats the SWSSB, S120 and pump benchmarks.
 
 The [S-II-P benchmarks across small and large CMI losses](transition_tdvp/loss_siip/REPORT.md) compare a shared projected solver with local unitary lifts on SWSSB, S120 and the fermion pump. They include distant-pair tests, signed trajectories to time 8, timings and solver failures.

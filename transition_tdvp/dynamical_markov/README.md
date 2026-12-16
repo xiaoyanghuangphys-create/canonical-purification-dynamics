@@ -1,6 +1,6 @@
 # Reproducing the dynamical crossing study
 
-[Main results](REPORT.md) · [Transition checks](TRANSITION.md) · [Unitary lifts](LIFT.md) · [S-II-P and bridge](METHODS.md) · [Spatial trials](SPATIAL.md) · [Legacy benchmarks](legacy/REPORT.md)
+[Main results](REPORT.md) · [Transition checks](TRANSITION.md) · [Unitary lifts](LIFT.md) · [S-II-P and bridge](METHODS.md) · [Spatial MPO crossing](CROSSING.md) · [Original spatial trials](SPATIAL.md) · [Legacy benchmarks](legacy/REPORT.md)
 
 The starting point was [3381727c94cfd3f2a01093a2514509067162e342](https://github.com/xiaoyanghuangphys-create/canonical-purification-dynamics/commit/3381727c94cfd3f2a01093a2514509067162e342), the fetched tip of `research/swssb-conditional-unitary-lift`. The comparison uses a separate checkout of that revision. The only change to the old integration driver is an optional accepted-time callback. The [two new projected frames](../compact_siip/blocks.py) are opt-in. The experimental adapter and all output paths are confined to this directory.
 
@@ -29,6 +29,7 @@ python3 -m pytest -q "$dir" transition_tdvp/compact_siip
 python3 -m "$d.transition_plot"
 python3 -m "$d.lift_audit"
 python3 -m "$d.spatial_audit"
+python3 -m "$d.crossing_audit"
 python3 -m "$d.audit"
 python3 "$dir/legacy/audit.py"
 python3 "$dir/legacy/verify_transfer.py"
@@ -64,7 +65,7 @@ python3 -m "$d.audit"
 python3 -m "$d.figures"
 ~~~
 
-Continue with the [19 time-limited spatial runs](SPATIAL.md#reproduction) and [fresh baseline and candidate replays](legacy/REPORT.md#reproduction-and-data-checks). Those commands include their own audits. Machine load changes which steps fit a time budget. The legacy replay checks a fresh directory for both versions and prevents reads from archived results.
+For the updated large-size solver use the [spatial MPO reproduction steps](CROSSING.md#reproduction). Continue with the [19 time-limited spatial runs](SPATIAL.md#reproduction) and [fresh baseline and candidate replays](legacy/REPORT.md#reproduction-and-data-checks). Those commands include their own audits. Machine load changes which steps fit a time budget. The legacy replay checks a fresh directory for both versions and prevents reads from archived results.
 
 ## Configurations and data
 

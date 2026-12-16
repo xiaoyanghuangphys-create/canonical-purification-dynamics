@@ -1,5 +1,7 @@
 # Physical S-II-P at 17, 33 and 65 spins
 
+**Follow-up.** The [one-site spatial MPO update](CROSSING.md) passes the full schedule at all three sizes. The original trials below document the two-site MINRES baseline.
+
 These are connected spin-only tests at $V=0$. The solver uses the [physical generator MPO](model.py) and the previous two-site projected MINRES force. The [observer](reference.py) is an independent bond-four dimer root, evaluated after the run at the opening and every accepted endpoint. The signed global peak must be below 0.01 including the $2\times10^{-6}$ observer margin.
 
 The common `prune` setting below uses opening duration $5\times10^{-5}$ and the frozen `EXTENDED` controls. [All endpoint and cost tables](spatial_data/) include failures.
