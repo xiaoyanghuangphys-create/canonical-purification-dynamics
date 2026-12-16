@@ -1,5 +1,9 @@
 # Canonical purification dynamics
 
+**[Local unitary lifts and per-channel CMI loss](transition_tdvp/cmi_loss_lift/REPORT.md)** · [Research note (PDF)](transition_tdvp/cmi_loss_lift/local-unitary-lifts.pdf) · [Code, data and editable source](transition_tdvp/cmi_loss_lift/README.md)
+
+A local lift can stay accurate even when the Markov length diverges. In the SWSSB ring, three preparations have very different conditional mutual information (CMI) but nearly identical losses and polar-lift errors. The study also tests the zero-onsite-gain fermion pump and distinguishes the short-time response of polarized S120 spins from a separate dimer preparation.
+
 The [SWSSB lifts without a global parity record](transition_tdvp/swssb_unconditioned/REPORT.md) test how ordinary Markov length affects the required window. Through time 1 the plane rotation needed the entire ring for the original ensemble. A local polar fit needed 4–6 sites. Both struggled when a clock erased a distant correlation. The study includes [one-clock error bounds](transition_tdvp/swssb_unconditioned/bounds.md), [Markov-length proofs](transition_tdvp/swssb_unconditioned/theory.md) and uncharged MPS runs through 64 sites.
 
 The [local Gaussian lifts of the fermion pump](transition_tdvp/local_lift_comparison/pump_gaussian.md) reach 1% global signed-root accuracy through time 8 on 256 sites with onsite gain. The same ranges miss without gain. The study also includes a capped MPS replay and a separate paired-site preparation sweep.

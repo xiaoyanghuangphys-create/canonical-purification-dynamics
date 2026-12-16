@@ -1,5 +1,7 @@
 # Does canonical-purification TDVP fail near a transition?
 
+The [per-channel CMI loss study](cmi_loss_lift/REPORT.md) asks when a short unitary can update a state with long-range conditional correlations. It compares the ideal lift bound with measured gate and trajectory errors for SWSSB, the fermion pump and S120. [Research note (PDF)](cmi_loss_lift/local-unitary-lifts.pdf) · [Code and data](cmi_loss_lift/README.md)
+
 The [parity-conditioned SWSSB lift](swssb_conditional/REPORT.md) tests directional recovery windows, conditional information loss, and signed-root accuracy from 8 to 256 sites against optimal supported gates and S-II-P.
 
 [**Local unitary lift versus optimized S-II-P**](local_lift_comparison/REPORT.md) compares global signed-root accuracy through time 8 on the SWSSB ring, fermion pump and S120, including windows, bond caps and observer-free cost at a common 1% target.
