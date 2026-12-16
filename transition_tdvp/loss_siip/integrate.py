@@ -34,7 +34,7 @@ class Controls:
             raise ValueError("invalid midpoint controller")
 
 
-def evolve(model, times, cfg=Controls()):
+def evolve(model, times, cfg=Controls(), *, record=None):
     """Store signed roots for a downstream observer. No reference or loss input.
 
     Positive curvature tolerance selects motion-limited RK4. Otherwise the
@@ -109,6 +109,8 @@ def evolve(model, times, cfg=Controls()):
                     prior = k4
                     t = u if u-(t+h) < 1.e-14*max(abs(u), 1.) else t+h
                     states.append((t, x))
+                    if record is not None:
+                        record(t, perf_counter()-tick, len(stats), rejected)
                 continue
             h = u-t
             k1 = evaluate(x, t, prior)
@@ -117,6 +119,8 @@ def evolve(model, times, cfg=Controls()):
             x = mix(x, (2*h/9, k1), (h/3, k2), (4*h/9, k3))
             prior = k3
             states.append((u, x))
+            if record is not None:
+                record(u, perf_counter()-tick, len(stats), rejected)
             t = u
 
     return states, dict(

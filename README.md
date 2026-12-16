@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Dynamical Markov-length crossing**](transition_tdvp/dynamical_markov/REPORT.md) compares fitted local unitary lifts with S-II-P at 1% signed root error. The study follows product-state dynamics, tests the same bridge channel before and at the crossing, and repeats the SWSSB, S120 and pump benchmarks.
+
 The [S-II-P benchmarks across small and large CMI losses](transition_tdvp/loss_siip/REPORT.md) compare a shared projected solver with local unitary lifts on SWSSB, S120 and the fermion pump. They include distant-pair tests, signed trajectories to time 8, timings and solver failures.
 
 **[Local unitary lifts and per-channel CMI loss](transition_tdvp/cmi_loss_lift/REPORT.md)** · [Research note (PDF)](transition_tdvp/cmi_loss_lift/local-unitary-lifts.pdf) · [Code, data and editable source](transition_tdvp/cmi_loss_lift/README.md)
