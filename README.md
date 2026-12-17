@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Scaling spatial S-II-P at fixed signed-root accuracy**](transition_tdvp/scaling_adaptive_siip/REPORT.md) adds two 16-site ring passes, compares paired time and memory costs, and checks interacting motion through nine spins with independent early-time bounds through 65.
+
 [**Adaptive spatial S-II-P across four families**](transition_tdvp/adaptive_spatial_siip/REPORT.md) passes the 1% signed-root test through nine interacting spins and 65 spins at zero coupling. The study also runs six direct transfers, full-MPO bridge probes, and a separate compatibility suite.
 
 [**Spatial MPO S-II-P at 17, 33 and 65 spins**](transition_tdvp/dynamical_markov/CROSSING.md) reaches the 1% signed-root target through the $V=0$ crossing. At 65 spins the standard run uses bond four and peaks at 0.052% error.
