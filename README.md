@@ -1,5 +1,7 @@
 # Canonical purification dynamics
 
+[**Rank-controlled spatial S-II-P**](transition_tdvp/rank_controlled_siip/REPORT.md) passes 15 of 22 larger transfer rows at the 1% signed-root target. The study separates physical rank growth, compression error and projected solver cost, with full interacting crossings verified through nine sites.
+
 [**Scaling spatial S-II-P at fixed signed-root accuracy**](transition_tdvp/scaling_adaptive_siip/REPORT.md) adds two 16-site ring passes, compares paired time and memory costs, and checks interacting motion through nine spins with independent early-time bounds through 65.
 
 [**Adaptive spatial S-II-P across four families**](transition_tdvp/adaptive_spatial_siip/REPORT.md) passes the 1% signed-root test through nine interacting spins and 65 spins at zero coupling. The study also runs six direct transfers, full-MPO bridge probes, and a separate compatibility suite.
