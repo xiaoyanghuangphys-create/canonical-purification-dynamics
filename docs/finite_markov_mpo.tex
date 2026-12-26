@@ -1,0 +1,367 @@
+% Compile twice with pdflatex. All figures and references are included.
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=23mm,right=23mm,top=24mm,bottom=23mm,headheight=22pt,headsep=14pt,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,mathpazo,graphicx,xcolor,tikz,fancyhdr}
+\usepackage[scaled=0.94]{helvet}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{122D46}
+\definecolor{teal}{HTML}{00695E}
+\definecolor{slate}{HTML}{435D73}
+\definecolor{warm}{HTML}{993B1D}
+\definecolor{pale}{HTML}{EAF6F2}
+\definecolor{tA}{HTML}{DDEAF7}
+\definecolor{tB}{HTML}{C4EBDF}
+\definecolor{tC}{HTML}{FCE7D7}
+\definecolor{ruleblue}{HTML}{ABC4CD}
+\hypersetup{pdftitle={Finite Markov length and the MPO bond dimension of the canonical square root},
+  pdfauthor={},colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,bookmarksopen=true}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}CANONICAL PURIFICATION DYNAMICS}
+\fancyhead[R]{\sffamily\footnotesize\color{slate}Research note\hspace{1em}26 December 2026}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}Finite Markov length and the canonical square root}
+\fancyfoot[R]{\sffamily\footnotesize\bfseries\color{teal}\thepage\hspace{.55em}/\hspace{.55em}\pageref*{lastpage}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ruleblue}\leaders\hrule height .5pt\hfill}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\setlength{\jot}{3pt}
+\raggedbottom
+\newcommand{\pagehead}[3]{\pdfbookmark[1]{#2}{#1}%
+ {\sffamily\bfseries\footnotesize\color{teal}#3\par}\vspace{1pt}%
+ {\sffamily\bfseries\fontsize{20}{23}\selectfont\color{navy}#2\par}\vspace{1pt}}
+\newcommand{\subh}[1]{\par\vspace{3pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
+\newcommand{\key}[1]{\par\begingroup\setlength{\fboxsep}{8pt}\noindent
+ \colorbox{pale}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\endgroup}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\vv}[1]{\lvert #1\rangle\!\rangle}
+\newcommand{\op}[1]{\ket{#1}\!\bra{#1}}
+\newcommand{\id}{\mathbb I}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\hs}[1]{\lVert #1\rVert_2}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\E}{\mathbb E}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{\mbox{arXiv:#1}}}
+\newcommand{\rentry}[2]{\par\noindent\hangindent=1.9em\hangafter=1\makebox[1.9em][l]{\color{teal}\bfseries[#1]}#2\par}
+\newcommand{\panel}[6]{\path[fill=#4,rounded corners=2.4pt] (#1,#3) rectangle (#2,{#3+0.68});
+\node[text=#5,font=\sffamily\small\bfseries] at ({(#1+#2)/2},{#3+.34}) {#6};}
+\begin{document}\color{navy}
+\setlength{\abovedisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{7pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+
+\pdfbookmark[1]{Statement and geometry}{statement}
+{\sffamily\bfseries\fontsize{24}{27}\selectfont
+Finite Markov length and the MPO bond\\dimension of the canonical square root\par}
+\vspace{3pt}
+\key{\textbf{Theorem.} Let $\rho$ be a state of $N\ge2$ spins of fixed local dimension $d$ satisfying the interval condition (1) below. For any $0<\eps<1$, there is a matrix product operator (MPO) $X$ with
+\[
+ \hs{\sqrt{\rho}-X}\le\eps,\qquad
+ \operatorname{bond}(X)\le d^{2hb},\qquad
+ b=\left\lceil \xi\log\frac{(N-1)P(N)}{\eps^2}\right\rceil .
+\]
+Here $h=1$ for an open chain and $h=2$ for a ring. For fixed $\xi$ the bond is polynomial in $N$ and $1/\eps$. The error is global in Frobenius norm, $\hs{M}^2=\tr M^\dagger M$. Appendix A shows that $X$ can also be chosen positive semidefinite.}
+
+\subh{Which correlations have to decay?}
+Fix an ordering along the chain and cut after site $k$. Let $A$ be the first $k$ sites. On the other side keep a buffer $B$ of width $b$ next to each boundary with $A$, and call the remaining sites $C$. On the ring, the last site is also adjacent to the first. Thus $B=B_1$ for the open chain, and $B=B_1\cup B_0$ for the ring. In both cases $|B|=hb$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[anchor=east,font=\sffamily\small] at (2.5,1.18) {Open chain};
+\node[anchor=east,font=\sffamily\small] at (2.5,.34) {Ring};
+\foreach \y in {0,.84}{
+\panel{2.65}{6.42}{\y}{tA}{navy}{$A$ \enspace prefix}
+\panel{6.62}{8.65}{\y}{tB}{teal}{$B_1$}
+}
+\panel{8.75}{15.9}{.84}{tC}{warm}{$C$ \enspace discarded}
+\panel{8.75}{13.77}{0}{tC}{warm}{$C$ \enspace discarded}
+\panel{13.87}{15.9}{0}{tB}{teal}{$B_0$}
+\draw[navy,line width=.65pt] (6.52,-.09)--(6.52,1.68);
+\node[anchor=south,font=\sffamily\footnotesize\bfseries] at (6.52,1.63) {Schmidt cut};
+\node[anchor=east,text=slate,font=\sffamily\footnotesize] at (15.9,1.89) {Each green interval contains $b$ spins.};
+\end{tikzpicture}
+\end{center}
+Assume a fixed polynomial $P(N)\ge 1$ and a size-independent $\xi>0$ such that, for every cut and every integer $b\ge1$ with $N-k>hb$,
+\begin{equation}\label{eq:fml}
+ I_\rho(A:C\mid B)
+ =S(AB)+S(BC)-S(B)-S(ABC)\le P(N)e^{-b/\xi}.
+\end{equation}
+Here $S(U)=-\tr\rho_U\log\rho_U$ and all logarithms are natural. This is the interval bound on conditional mutual information (CMI) that we use from finite Markov length (FML) [1]. Both $A$ and $C$ may be macroscopic. If $N-k\le hb$, the right side is already small enough to give the desired rank. We use an open MPO along the chosen ordering even for a periodic physical state.
+
+\subh{From operators to vectors}
+Pair each spin with a reference copy at the same site. In a product basis define
+\begin{equation}\label{eq:vector}
+ \ket{\Psi_\rho}=\vv{\sqrt{\rho}}
+ =\sum_{\mathbf i,\mathbf j}(\sqrt{\rho})_{\mathbf i\mathbf j}
+       \bigotimes_{s=1}^N \ket{i_s,j_s}_{ss'} .
+\end{equation}
+This canonical purification has norm one since $\tr\rho=1$. Grouping the row and column indices makes an MPO a matrix product state (MPS) of local dimension $d^2$, with unchanged bond dimension. In particular, $\hs{\ket{\Psi_\rho}-\vv{X}}=\hs{\sqrt{\rho}-X}$.
+
+\textbf{Proof idea.} Recovering the discarded part of the canonical purification from the buffer leaves the left side untouched. Page 2 counts the Schmidt directions this permits. Page 3 combines the separate cuts into one MPO. Appendix A constructs a positive MPO. Appendix B matches the leading power of $N$ in the open-chain bound for constant $P$ and fixed error, up to logarithmic factors.
+\newpage
+
+\pagehead{one-cut}{What the buffer can carry across one cut}{01\quad CANONICAL RECOVERY}
+Write $\ket{\Psi}=\ket{\Psi_{\rho_{ABC}}}$ and $\ket{\psi}=\ket{\Psi_{\rho_{AB}}}$ using (2). The second vector is obtained by tracing out $C$ \emph{before} taking the square root. In general its density matrix differs from the reduction of $\ket{\Psi}$ on $AA'BB'$.
+
+\subh{The recovery input}
+For the channel $\mathcal N=\tr_C$ on $BC$, the loss of mutual information with $A$ is exactly
+\begin{equation}\label{eq:loss}
+ I_\rho(A:BC)-I_{\rho_{AB}}(A:B)=I_\rho(A:C\mid B)=:I_k .
+\end{equation}
+Apply Theorem $2'$ of Huang et al. [2, Eqs.~(9)--(10)] with channel input $BC$, output $B$ and spectator $A$. It gives an isometry $W:BB'\to BB'CC'$ satisfying
+\begin{equation}\label{eq:recovery}
+ \ket{\phi}=(\id_{AA'}\otimes W)\ket{\psi},
+ \qquad |\langle\Psi|\phi\rangle|^2\ge e^{-I_k}.
+\end{equation}
+Equivalently, Theorem 11 of Li, Firanko and Hsieh [3, Eq.~(74)] bounds the root fidelity of the $AA'$ marginals $\omega$ of $\ket{\Psi}$ and $\tau$ of $\ket{\psi}$ by $F\ge e^{-I_k/2}$, after conversion to nats. Here $F=\lVert\sqrt{\omega}\sqrt{\tau}\rVert_1$. Uhlmann's theorem gives (4) by varying the isometry between the purifying systems $BB'$ and $BB'CC'$. This applies also to singular states. One may take a full-rank limit in (4) by continuity of the square root and compactness of the isometries.
+
+\subh{Counting the surviving Schmidt directions}
+Write a Schmidt decomposition of the smaller vector across $AA'\mid BB'$ and then apply $W$,
+\begin{equation}\label{eq:schmidt}
+ \ket{\psi}=\sum_{\alpha=1}^{r}s_\alpha \ket{u_\alpha}\ket{v_\alpha},
+ \qquad
+ \ket{\phi}=\sum_{\alpha=1}^{r}s_\alpha \ket{u_\alpha}W\ket{v_\alpha}.
+\end{equation}
+The $W\ket{v_\alpha}$ are orthonormal since $W^\dagger W=\id$. Even if $C$ is large, all the left vectors in (5) lie in a space of dimension $r\le\dim(BB')=d^{2|B|}$. Let $Q_k$ project orthogonally onto this span in $AA'$. We suppress identities on the right. Since $Q_k\ket{\phi}=\ket{\phi}$, Cauchy--Schwarz gives
+\begin{equation}\label{eq:project}
+ e^{-I_k}\le|\langle\Psi|\phi\rangle|^2
+ =|\langle\Psi|Q_k|\phi\rangle|^2\le \hs{Q_k\ket{\Psi}}^2 .
+\end{equation}
+Let $\lambda_1^{(k)}\ge\lambda_2^{(k)}\ge\cdots$ be the eigenvalues of $\tr_{BB'CC'}\op{\Psi}$, i.e.\ the squared Schmidt coefficients of the target. Any projector of rank at most $D$ retains at most the sum of the first $D$ eigenvalues, padding the list with zeros. Indeed, in the eigenbasis of $\omega$, the diagonal weights of the projector lie in $[0,1]$ and sum to at most $D$. With $D=d^{2|B|}$, (6) proves
+\begin{equation}\label{eq:tail}
+ \boxed{\displaystyle
+ \sum_{\alpha>D}\lambda_\alpha^{(k)}
+ \le \hs{(\id-Q_k)\ket{\Psi}}^2
+ \le 1-e^{-I_\rho(A:C\mid B)}
+ \le I_\rho(A:C\mid B).}
+\end{equation}
+
+When $I_k=0$, the exact Schmidt rank is at most $D$. When $I_k$ is small, (7) bounds the weight of the discarded directions even if the exact rank is exponentially large.
+
+\key{\textbf{Why the reference matters.} Ordinary recovery [4] approximates $\rho_{ABC}$ by a channel on $B$ applied to $\rho_{AB}$. A dilation produces a purification, but aligning its reference with the canonical one may require a unitary crossing the cut. For two independent maximally mixed qubits, swapping their references changes two on-site Bell pairs into two Bell pairs across the cut. Equation (4) leaves both $A$ and $A'$ untouched.}
+\newpage
+
+\pagehead{global}{One MPO for all cuts}{02\quad GLOBAL APPROXIMATION}
+Each cut has its own recovered vector and left subspace. We now combine these subspaces into a single approximation. This proves the sum-of-squared-errors estimate familiar from tensor-train truncation [5, Theorem 2.2] without any assumption that the projections commute.
+
+\subh{Project the longest prefix first}
+Fix $b$ and set $D=d^{2hb}$. For each cut use $Q_k$ from (6) on the first $k$ doubled sites. If $N-k\le hb$, use the support of the exact left marginal instead. Its rank is at most $d^{2(N-k)}\le D$ and its error is zero. Form a single vector by working backwards,
+\begin{equation}\label{eq:iteration}
+ \ket{z_N}=\ket{\Psi},\qquad
+ \ket{z_k}=Q_k\ket{z_{k+1}}\quad(k=N-1,\ldots,1).
+\end{equation}
+Immediately after $Q_k$, the left side of cut $k$ lies in a subspace of dimension at most $D$. All subsequent projections $Q_{k-1},\ldots,Q_1$ act entirely on that side. They can change the subspace, but cannot increase the number of product terms across this cut. Thus $\ket{z_1}$ has Schmidt rank at most $D$ at every cut. Successive exact Schmidt decompositions give an MPS of bond at most $D$.
+
+\subh{Why the squared errors add}
+We always compare with the original $\ket{\Psi}$. Split the error at step $k$ into two vectors,
+\begin{equation}\label{eq:orth}
+ \ket{\Psi}-\ket{z_k}
+ =\underbrace{(\id-Q_k)\ket{\Psi}}_{\text{outside the chosen subspace}}
+   +\underbrace{Q_k(\ket{\Psi}-\ket{z_{k+1}})}_{\text{inside the chosen subspace}} .
+\end{equation}
+The two vectors are orthogonal. Pythagoras and $\lVert Q_k\rVert_\infty\le1$ give
+\[
+ \hs{\ket{\Psi}-\ket{z_k}}^2\le
+ \hs{(\id-Q_k)\ket{\Psi}}^2+\hs{\ket{\Psi}-\ket{z_{k+1}}}^2.
+\]
+Iterating from zero initial error, and writing $\vv{X}=\ket{z_1}$, yields the following bound. The sum runs over cuts with $N-k>hb$.
+\begin{equation}\label{eq:sum}
+ \boxed{\displaystyle
+ \hs{\sqrt{\rho}-X}^2\le\sum_{k}(1-e^{-I_k})
+ \le (N-1)P(N)e^{-b/\xi}.}
+\end{equation}
+
+\subh{Where one dimension enters}
+The choice of $b$ on page 1 makes (10) at most $\eps^2$ and gives
+\begin{equation}\label{eq:poly}
+ \operatorname{bond}(X)\le d^{2h}\left(\frac{(N-1)P(N)}{\eps^2}\right)^{2h\xi\log d}.
+\end{equation}
+A logarithmic width costs only $O(\log(N/\eps))$ buffer sites in one dimension. In higher dimensions (7) still holds, but a buffer can extend along a large boundary. \hfill$\square$
+
+\textbf{What the projections preserve.} Choose an orthonormal Hermitian operator basis on each spin. In this basis a Hermitian operator has real coefficients. Both roots in (4) therefore have real coefficient matrices across the cut. The left support projectors are real in these bases, so $X$ is Hermitian. Positivity requires a separate argument, given in Appendix A.
+
+\key{\textbf{Implication for dynamics.} Uniform FML along a trajectory gives the same bound at every time, independent of circuit depth. A unitary channel loses no mutual information with a spectator, yet a circuit of such channels can generate extensive entanglement. The bound is on the target bond. Solver convergence and the cost of obtaining data remain separate questions.}
+\newpage
+
+\pagehead{sweep}{A positive MPO from small marginals}{APPENDIX A\quad CONSTRUCTION}
+The projections in (8) can depend on a macroscopic prefix. We give an alternative using only marginals on at most $hb+1$ spins. The update is a rotated $L_2$ recovery map [6]. To control the full sequence, we apply one multivariate trace inequality [7] to all steps together.
+
+\subh{Keep a moving window of spins}
+Assume $N>hb$ and start with full-rank $\rho$. The case $N\le hb$ uses the exact root. Let $R$ be empty on the open chain and the last $b$ spins on the ring. For $m=N-hb$, define
+\[
+ A_j=[1,j],\qquad B_j=[j+1,j+b]\cup R,\qquad
+ 0\le j\le m .
+\]
+Here $A_0$ is empty. In this appendix $B_j$ labels the full buffer at step $j$. For $0\le j<m$, the spins in $A_j$ have been emitted, $B_j$ is retained, and $c_j=j+b+1$ is the next spin.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[anchor=east,font=\sffamily\small] at (1.92,1.18) {Before};
+\node[anchor=east,font=\sffamily\small] at (1.92,.34) {After};
+\panel{2.05}{5.66}{.84}{tA}{navy}{$A_j$}
+\panel{5.76}{6.86}{.84}{tB}{teal}{$j{+}1$}
+\panel{6.96}{9.26}{.84}{tB}{teal}{$b-1$ spins}
+\panel{9.36}{10.46}{.84}{tC}{warm}{$c_j$}
+\panel{10.56}{13.44}{.84}{gray!12}{slate}{Unread}
+\panel{13.54}{15.88}{.84}{tB}{teal}{$R$}
+\panel{2.05}{6.86}{0}{tA}{navy}{$A_{j+1}$}
+\panel{6.96}{10.46}{0}{tB}{teal}{Moving buffer}
+\panel{10.56}{13.44}{0}{gray!12}{slate}{Unread}
+\panel{13.54}{15.88}{0}{tB}{teal}{$R$}
+\draw[teal,thin,dashed] (6.91,1.58)--(6.91,-.07);
+\node[anchor=east,font=\sffamily\footnotesize,text=slate] at (15.9,-.33) {One step on a ring with $b=3$. The fixed buffer $R$ stays at the end.};
+\end{tikzpicture}
+\end{center}
+Choose a \emph{single} real $t$ with probability density $w(t)=\pi/[2(1+\cosh(\pi t))]$. Use this same $t$ in every step. Put $s=(1+it)/4$ and start at $Y_0=\sqrt{\rho_{B_0}}$. With identities on unaffected spins implicit, set
+\begin{equation}\label{eq:gate}
+ G_j=\rho_{B_jc_j}^{\,s}(\rho_{B_j}^{-s}\otimes\id_{c_j}),\qquad
+ Y_{j+1}=G_j(Y_j\otimes\id_{c_j})G_j^\dagger .
+\end{equation}
+Each step preserves positivity by congruence. Emit spin $j+1$ and its reference after the update. Subsequent maps act only on the retained and newly added spins. In the diagonal case (12) simply multiplies each amplitude by $\sqrt{p(c_j\mid B_j)}$.
+
+\subh{Cost and guarantee}
+At step $j$ the operator $Y_j$ on $A_jB_j$ has Schmidt rank at most $d^{2hb}$ across $A_j\mid B_j$. Later maps act only to the right of this cut, so this rank bound persists. For cuts within the final $hb$ spins the right side alone gives the bound. Equivalently, the retained pairs supply the virtual index of dimension $d^{2hb}$ linking consecutive MPO tensors.
+
+With the marginals given, forming these tensors costs $N d^{O(hb)}$ operations when local matrix powers are counted at dense linear algebra cost. This estimate excludes data acquisition and precision requirements for small eigenvalues. On a ring the required marginals may occupy two separated intervals.
+
+\key{For $X_t=Y_m$, the next page proves
+\begin{equation}\label{eq:expected}
+ \E_t\,\hs{\sqrt{\rho}-X_t}^2
+ \le \Delta,\qquad
+ \Delta=\sum_{j=0}^{m-1}I_\rho(A_j:c_j\mid B_j)
+ \le mP(N)e^{-b/\xi}.
+\end{equation}
+For $j\ge1$, trace $C$ down to $c_j$ in (1). This cannot increase CMI. The $j=0$ term vanishes. Since $m\le N-1$, some $t$ attains the theorem's accuracy.}
+
+Equation (13) bounds an average over rotations. To make the failure probability at most $\gamma\in(0,1)$, replace $\eps$ by $\eps\sqrt\gamma$ on page 1 and apply Markov's inequality to the squared error.
+\newpage
+
+\pagehead{positive-proof}{Why one rotation controls the whole sweep}{APPENDIX A\quad ERROR ANALYSIS}
+\subh{The norm stays bounded}
+For one update suppress $j$ and define $\mathcal L(Z)=G(Z\otimes\id_c)G^\dagger$ on $B$. Its Hilbert--Schmidt adjoint is $\mathcal L^*(U)=\tr_c(G^\dagger U G)$. Substituting (12), using $s+\bar s=1/2$ and $\tr_c\rho_{Bc}=\rho_B$, gives
+\[
+ \mathcal L(\sqrt{\rho_B})=\sqrt{\rho_{Bc}},\qquad
+ \mathcal L^*(\sqrt{\rho_{Bc}})=\sqrt{\rho_B}.
+\]
+Thus $\mathcal L^*\mathcal L$ fixes $S=\sqrt{\rho_B}>0$. Conjugating this superoperator by $\Gamma(Z)=S^{1/2}ZS^{1/2}$ makes $\Gamma^{-1}\mathcal L^*\mathcal L\Gamma$ a unital completely positive map. Its spectral radius is at most one by operator-norm contractivity. Similarity preserves the spectrum, and $\mathcal L^*\mathcal L$ is positive self-adjoint in the Hilbert--Schmidt inner product. Hence $\|\mathcal L\|_{2\to2}\le1$. Tensoring with the identity on $A_j$ preserves this norm, so $\hs{X_t}\le1$.
+
+\subh{The entropy sum controls the overlap}
+Embed local operators by tensoring with identities. Put $U_j=\rho_{B_jc_j}$, $V_j=\rho_{B_j}$, $T=\rho_{B_0}$ and
+\[
+ H=\log T+\sum_{j=0}^{m-1}(\log U_j-\log V_j).
+\]
+Expanding $\tr\rho(\log\rho-H)$ gives $S(B_0)-S(\rho)+\sum_j[S(B_jc_j)-S(B_j)]$. Since $A_jB_jc_j=A_{j+1}B_{j+1}$ with $B_m$ the final retained sites, this is precisely the telescoping CMI sum $\Delta$ in (13). The Gibbs variational inequality $\log\tr e^K\ge S(\rho)+\tr(\rho K)$ at $K=(\log\rho+H)/2$ gives
+\begin{equation}\label{eq:gibbs}
+ e^{-\Delta/2}\le\tr\exp\big[(\log\rho+H)/2\big].
+\end{equation}
+For Hermitian $K_a$, the multivariate Golden--Thompson inequality [7, Cor.~3.3] at Schatten index two, followed by Jensen's inequality, gives
+\[
+ \tr\exp\Big(2\sum_a K_a\Big)
+ \le \E_t\Big\|\prod_a e^{(1+it)K_a}\Big\|_2^2 .
+\]
+Choose the $K_a$ to be one quarter of the following ordered list,
+\[
+ \log\rho,\quad \log U_{m-1},\ -\log V_{m-1},\quad\ldots,\quad
+ \log U_0,\ -\log V_0,\quad \log T .
+\]
+The product is $\rho^s M_t$ with $M_t=G_{m-1}\cdots G_0 T^s$. The recursion (12) gives $M_tM_t^\dagger=X_t$, so the squared norm under the expectation is $\tr(\sqrt{\rho}\,X_t)$. Thus the same $t$ appears in all the gates. Combining with (14),
+\[
+ e^{-\Delta/2}\le \E_t\hs{\rho^s M_t}^2
+ =\E_t\tr(M_t^\dagger \sqrt{\rho}\,M_t)
+ =\E_t\tr(\sqrt{\rho}\,X_t).
+\]
+Expanding the squared error and using $\hs{X_t}\le1$ gives
+\begin{equation}\label{eq:positive}
+ \E_t\hs{\sqrt{\rho}-X_t}^2
+ \le 2-2\E_t\tr(\sqrt{\rho}\,X_t)
+ \le 2(1-e^{-\Delta/2})\le\Delta .
+\end{equation}
+\textbf{Singular states.} Apply the proof to $\rho_\eta=(1-\eta)\rho+\eta\id/d^N$ and let $\eta\downarrow0$. For fixed $t$, each gate converges. On $\operatorname{supp}V_j\otimes\mathcal H_{c_j}$ use (12) with the inverse restricted to that support and $0^s=0$. On $\ker V_j\otimes\mathcal H_{c_j}$, positivity and $\tr_{c_j}U_j=V_j$ imply $U_j=0$ there. The two identity admixtures have eigenvalue ratio $1/d$, so the gate is $d^{-s}\id$ on this subspace for every $\eta>0$. The seed also converges. Since the squared error is bounded by four, dominated convergence and continuity of the entropies give (13) for the limiting sweep.
+\newpage
+
+\pagehead{lower}{How large can the bond have to be?}{APPENDIX B\quad A LOWER BOUND ON OPEN CHAINS}
+For constant $P$ and fixed error, (11) gives bond $O(N^{2\xi\log d})$. We adapt the product-of-blocks argument of Schuch et al. [8] to show the same leading power is necessary up to logarithmic factors. In this inhomogeneous family, a rare entangled component is easy to omit in one block. Omitting it in all blocks costs a finite global error.
+
+\subh{A block with two local flags}
+Fix $d\ge2$, $\xi>0$ and an integer $\ell=3r$. Take $2\ell$ spins $L_i,R_i$ and two more $d$-level spins $F_L,F_R$ as flags. Arrange them in the following order, with the middle cut marked.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\panel{0}{4.0}{0}{tA}{navy}{$L_1,\ldots,L_{2r}$}
+\panel{4.09}{5.42}{0}{tC}{warm}{$F_L$}
+\panel{5.51}{7.98}{0}{tA}{navy}{$L_{2r+1:\ell}$}
+\panel{8.18}{10.65}{0}{tB}{teal}{$R_{1:r}$}
+\panel{10.74}{12.07}{0}{tC}{warm}{$F_R$}
+\panel{12.16}{16.16}{0}{tB}{teal}{$R_{r+1},\ldots,R_{\ell}$}
+\draw[navy,thick] (8.08,-.11)--(8.08,.79);
+\end{tikzpicture}
+\end{center}
+Let $p=e^{-\ell/\xi}$ and $M=\lceil1/p\rceil$. With probability $1-p$ the block is all zero. With probability $p$ both flags are one and each $L_i R_i$ is a maximally entangled pair. In formulas,
+\begin{equation}\label{eq:block}
+ \sigma=(1-p)\op{\mathbf 0}+p\op{\Phi},\qquad
+ \ket{\Phi}=\ket{11}_{F_L F_R}\bigotimes_{i=1}^{\ell}
+ \left(\frac{1}{\sqrt d}\sum_{a=0}^{d-1}\ket{a,a}_{L_iR_i}\right).
+\end{equation}
+Take $\rho=\sigma^{\otimes M}$ on $N=(2\ell+2)M$ spins. We consider sufficiently large $r$ that $p<1/2$.
+
+\subh{The CMI has a uniform exponential bound}
+By additivity only a block meeting both $A$ and $C$ can contribute. There is at most one, and it contains the entire buffer. For $b\le2r$ each marginal entropy of that block is at most $h_2(p)+p\ell\log d$ by the entropy of mixing, where $h_2$ is binary entropy. The CMI is at most twice this, or $O(\ell e^{-\ell/\xi})=O(e^{-b/\xi})$ since $b\le2\ell/3$.
+
+If a block contributes and $b>2r$, the buffer contains a flag. Conditioning on this classical register averages the two branch CMIs. Only entangled pairs joining $A$ directly to $C$ contribute, each by $2\log d$ in the rare branch. Each pair spans at most $\ell+2$ lattice spacings. Its left endpoint must therefore be among the last $(\ell+2-b)_+$ sites of $A$, where $x_+=\max(x,0)$. Thus
+\[
+ I(A:C\mid B)\le 2p(\ell+2-b)_+\log d\le C_{d,\xi} e^{-b/\xi}.
+\]
+The constant is uniform because $(x+2)_+e^{-x/\xi}$ is bounded for real $x$.
+
+\subh{A global approximation must retain the rare component}
+The two branches are orthogonal on each half because of the flags. In $\vv{\sqrt{\sigma}}$ the rare branch has amplitude $\sqrt p$ and contains two copies of each entangled pair. The squared Schmidt weights at the middle cut are $1-p$ and $p/d^{2\ell}$ repeated $d^{2\ell}$ times.
+
+Take a normalized bond-$D$ MPS $\ket{z}$ with $D\le d^{2\ell}/2$. Project its first whole block onto $\ket{u}=\vv{\sqrt{\sigma}}$. The success probability is $|\langle u\otimes v|z\rangle|^2$ for the normalized conditional remainder $\ket{v}$ if nonzero. Let $\Pi$ project onto the left support of $\ket{z}$ at that middle cut. By (6)--(7) this probability is at most
+\[
+ \hs{(\Pi\otimes\id)\ket{u}}^2\le 1-p+(D-1)p/d^{2\ell}\le 1-p/2 .
+\]
+Contracting out the block leaves bond at most $D$. Iterating [13, Prop.~33] bounds the squared global overlap by $(1-p/2)^M\le e^{-1/2}$. Even optimizing the overall scalar, the squared error is at least $1-e^{-1/2}$. Hence for fixed $\eps\le1/2$,
+\begin{equation}\label{eq:sharp}
+ \operatorname{bond}(X)>\tfrac12 d^{2\ell}
+ =\Omega\!\left((N/\log N)^{2\xi\log d}\right),
+ \qquad N=\Theta(\ell e^{\ell/\xi}).
+\end{equation}
+\newpage
+
+\pagehead{literature}{Relation to earlier results}{SCOPE AND REFERENCES}
+\subh{Which step uses prior work?}
+The recovery estimate (4) is an existing result [2,3]. The main theorem is a tensor-network corollary. Counting the dimension of the doubled buffer converts that fidelity estimate into the Schmidt tail (7). The ordered projections then give a simultaneous approximation with the standard truncation bound [5].
+
+Kim [9] uses a uniform Markov hypothesis to construct Markovian matrix product density operators for 1D Gibbs states. Scalet et al. [10] reconstruct density matrices by local recovery. Those results concern $\rho$ itself. An efficient factorization $\rho=LL^\dagger$ leaves freedom to change the factor on the reference space, as the example on page 2 illustrates. Appendix A uses the $L_2$ maps of [6] and the multivariate inequality of [7] to approximate the particular factor $\sqrt{\rho}$.
+
+\subh{Why a Gibbs approximation alone leaves a gap}
+Kato and Brand\~ao [11, Theorem 1] give an open-chain Gibbs approximation $\sigma$ on coarse blocks. Transferring accuracy to square roots poses no difficulty. In nats,
+\[
+ \hs{\sqrt{\rho}-\sqrt{\sigma}}^2
+ =2(1-\tr\sqrt{\rho}\sqrt{\sigma})
+ \le -2\log\tr\sqrt{\rho}\sqrt{\sigma}\le D(\rho\Vert\sigma),
+\]
+where the last step uses monotonicity in the order of the Petz R\'enyi divergence. The issue is the bond estimate for $\sqrt{\sigma}$. Logarithmic blocks have growing Hilbert-space dimension, and the Gibbs approximation does not supply uniform control of the interaction strengths as the target accuracy changes.
+
+For a fixed-range spin chain with bounded interactions at fixed temperature, the relative Schatten-2 bound of Kuwahara et al. [12, Theorem 2 and Eq.~(86)] at inverse temperature $\beta/2$ gives a bond of $\exp[O(\sqrt{\log N}\log\log N)]$ at fixed error. This is subpolynomial. The family on page 6 rules out such a guarantee from (1) alone.
+
+\subh{References}
+\begingroup\fontsize{9.5}{11.5}\selectfont\raggedright\setlength{\parskip}{1.5pt}
+\rentry{1}{S. Sang and T. H. Hsieh, \textit{Stability of mixed-state quantum phases via finite Markov length}, \arx{2404.07251}, Eq.~(2).}
+\rentry{2}{X. Huang, S. Sang, C. Wang and Y. Zou, \textit{Lifting the mixed to the pure: quantum phases of matter from canonical purification}, \arx{2610.41926}, Theorem $2'$.}
+\rentry{3}{Z. Li, R. Firanko and T. H. Hsieh, \textit{A Unified Framework for Locally Stable Phases}, \arx{2605.00088}, Theorem~11.}
+\rentry{4}{O. Fawzi and R. Renner, \textit{Quantum conditional mutual information and approximate Markov chains}, \arx{1410.0664}.}
+\rentry{5}{I. V. Oseledets, \href{https://doi.org/10.1137/090752286}{\textit{Tensor-Train Decomposition}}, SIAM J. Sci. Comput. 33, 2295--2317 (2011).}
+\rentry{6}{M. Junge and N. LaRacuente, \textit{Multivariate trace inequalities, $p$-fidelity, and universal recovery beyond tracial settings}, \arx{2009.11866}, Eq.~(16) and Lemma 4.3.}
+\rentry{7}{D. Sutter, M. Berta and M. Tomamichel, \textit{Multivariate Trace Inequalities}, \arx{1604.03023}, Eq.~(38).}
+\rentry{8}{N. Schuch, M. M. Wolf, F. Verstraete and J. I. Cirac, \textit{Entropy scaling and simulability by Matrix Product States}, \arx{0705.0292}, Eq.~(6) and endnote 19.}
+\rentry{9}{I. H. Kim, \textit{Markovian Matrix Product Density Operators: Efficient computation of global entropy}, \arx{1709.07828}, Theorem 2.}
+\rentry{10}{S. O. Scalet et al., \textit{Classical Estimation of the Free Energy and Quantum Gibbs Sampling from the Markov Entropy Decomposition}, \arx{2504.17405}, Theorem 6.}
+\rentry{11}{K. Kato and F. G. S. L. Brand\~ao, \textit{Quantum Approximate Markov Chains are Thermal}, \arx{1609.06636}.}
+\rentry{12}{T. Kuwahara, \'A. M. Alhambra and A. Anshu, \textit{Improved thermal area law and quasi-linear time algorithm for quantum Gibbs states}, \arx{2007.11174}.}
+\rentry{13}{M. Soleimanifar and J. Wright, \textit{Testing matrix product states}, \arx{2201.01824}, Proposition 33.}
+\endgroup
+
+\label{lastpage}
+\end{document}

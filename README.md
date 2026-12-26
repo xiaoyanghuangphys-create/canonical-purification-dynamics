@@ -1,5 +1,11 @@
 # Canonical purification dynamics
 
+[**Finite Markov length and the MPO bond dimension of the canonical square root**](docs/finite_markov_mpo.pdf)
+proves a polynomial bond bound for one-dimensional chains and rings at fixed
+Markov length, with global Frobenius error control. The appendices give a positive
+MPO construction from small marginals and a lower bound for open chains.
+[LaTeX source](docs/finite_markov_mpo.tex)
+
 **Latest: [factor versus positive-witness scaling study](factor_tdvp_accelerated/scaling_report.md)** —
 recovered Actions experiments, repeated comparisons at matched global error,
 separate witness/force/physical-reference costs, and explicit resource limits.
